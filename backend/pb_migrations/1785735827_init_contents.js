@@ -62,6 +62,12 @@ migrate((app) => {
         maxSelect: 1,
       },
       {
+        name: "error",
+        type: "text",
+        required: false,
+        max: 500,
+      },
+      {
         name: "submitted_by",
         type: "relation",
         required: true,
