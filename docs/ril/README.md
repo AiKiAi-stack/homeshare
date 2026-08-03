@@ -9,3 +9,4 @@
 - [2026-08-03 round 3](2026-08-03-round3.md) — 发布就绪：提取器摸底（风险降级）、服务器冒烟脚本、CHANGELOG
 - [2026-08-03 round 4](2026-08-03-round4.md) — realtime 实测验证（协议细节 + 空格坑）、SDK 0.27.1 对齐、realtime 接入 CI
 - [2026-08-03 round 7](2026-08-03-round7.md) — 本机部署 + Online Test：B 站全链路 ✅、抖音需 cookies（已实现支持）、env 错误分类修复
+- [2026-08-03 round 8](2026-08-03-round8.md) — 优化执行 + impeccable 美化：error 隐藏 hook、toast/通知/骨架屏/路由分包、SVG 图标/焦点态；抖音下载器调研（Evil0ctal vs jiji262）
