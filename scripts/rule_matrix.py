@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""contents 权限规则矩阵（自包含：创建用户 + 全量断言）
+
+环境变量：
+  PB_BASE_URL            默认 http://127.0.0.1:8090
+  PB_SUPERUSER_EMAIL     默认 admin@test.local
+  PB_SUPERUSER_PASSWORD  默认 testpass123
+"""
+import json
+import os
+import sys
+import urllib.error
+import urllib.request
+
+BASE = os.environ.get("PB_BASE_URL", "http://127.0.0.1:8090")
+SU_EMAIL = os.environ.get("PB_SUPERUSER_EMAIL", "admin@test.local")
+SU_PASSWORD = os.environ.get("PB_SUPERUSER_PASSWORD", "testpass123")
+PASS = []
+
+
+def req(method, path, body=None, token=None):
+    r = urllib.request.Request(BASE + path, method=method)
+    r.add_header("Content-Type", "application/json")
+    if token:
+        r.add_header("Authorization", token)
+    data = json.dumps(body).encode() if body is not None else None
+    try:
+        with urllib.request.urlopen(r, data) as resp:
+            raw = resp.read()
+            return resp.status, json.loads(raw) if raw else None
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode()[:200]
+
+
+def auth(coll, identity, password):
+    s, b = req("POST", f"/api/collections/{coll}/auth-with-password",
+               {"identity": identity, "password": password})
+    assert s == 200, f"auth failed: {s} {b}"
+    return b["token"]
+
+
+def check(name, actual, expected):
+    ok = actual == expected
+    PASS.append(ok)
+    print(f"{'PASS' if ok else 'FAIL'}  {name}: got {actual}, want {expected}")
+
+
+def main():
+    # 创建两个测试用户
+    for u in ["alice@test.local", "bob@test.local"]:
+        s, b = req("POST", "/api/collections/users/records",
+                   {"email": u, "password": "userpass123",
+                    "passwordConfirm": "userpass123"})
+        if s != 200 and "already" not in str(b):
+            raise SystemExit(f"创建用户失败 {u}: {s} {b}")
+
+    su = auth("_superusers", SU_EMAIL, SU_PASSWORD)
+    s, users = req("GET", "/api/collections/users/records?perPage=100", token=su)
+    ids = {u["email"]: u["id"] for u in users["items"]}
+    ta = auth("users", "alice@test.local", "userpass123")
+    tb = auth("users", "bob@test.local", "userpass123")
+
+    # 1 匿名读
+    s, _ = req("GET", "/api/collections/contents/records")
+    check("匿名读 feed", s, 200)
+
+    # 2 匿名写
+    s, _ = req("POST", "/api/collections/contents/records",
+               {"type": "video", "source": "douyin",
+                "original_url": "https://v.douyin.com/an/", "status": "pending"})
+    check("匿名写拒绝", s, 400)
+
+    # 3 登录用户创建（带自身 id）
+    s, b = req("POST", "/api/collections/contents/records",
+               {"type": "video", "source": "douyin",
+                "original_url": "https://v.douyin.com/a/", "status": "pending",
+                "submitted_by": ids["alice@test.local"]}, token=ta)
+    check("alice 创建(自身归属)", s, 200)
+    rec_id = b.get("id") if not isinstance(b, str) else None
+
+    # 4 归属伪造
+    s, _ = req("POST", "/api/collections/contents/records",
+               {"type": "video", "source": "douyin",
+                "original_url": "https://v.douyin.com/forge/", "status": "pending",
+                "submitted_by": ids["bob@test.local"]}, token=ta)
+    check("alice 伪造 bob 归属拒绝", s, 400)
+
+    # 5 bob 删 alice 的记录（PocketBase 对无权访问返回 404 防枚举）
+    s, _ = req("DELETE", f"/api/collections/contents/records/{rec_id}", token=tb)
+    check("bob 删 alice 记录拒绝", s, 404)
+
+    # 6 bob 改 alice 的记录
+    s, _ = req("PATCH", f"/api/collections/contents/records/{rec_id}",
+               {"status": "ready"}, token=tb)
+    check("bob 改 alice 记录拒绝", s, 404)
+
+    # 7 alice 删自己
+    s, _ = req("DELETE", f"/api/collections/contents/records/{rec_id}", token=ta)
+    check("alice 删自己", s, 204)
+
+    # 8 superuser（worker 路径）更新用户创建的记录
+    s, b = req("POST", "/api/collections/contents/records",
+               {"type": "video", "source": "douyin",
+                "original_url": "https://v.douyin.com/worker/", "status": "pending",
+                "submitted_by": ids["alice@test.local"]}, token=ta)
+    rec2 = b.get("id") if not isinstance(b, str) else None
+    s, _ = req("PATCH", f"/api/collections/contents/records/{rec2}",
+               {"status": "ready"}, token=su)
+    check("superuser 更新状态(worker 路径)", s, 200)
+
+    print(f"\n{sum(PASS)}/{len(PASS)} passed")
+    sys.exit(0 if all(PASS) else 1)
+
+
+if __name__ == "__main__":
+    main()

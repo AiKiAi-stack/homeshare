@@ -75,9 +75,23 @@ migrate((app) => {
         collectionId: users.id,
         cascadeDelete: false,
       },
+      // 0.39 起 base 集合不再自动生成 created/updated，需显式声明
+      {
+        name: "created",
+        type: "autodate",
+        onCreate: true,
+        onUpdate: false,
+      },
+      {
+        name: "updated",
+        type: "autodate",
+        onCreate: true,
+        onUpdate: true,
+      },
     ],
     indexes: [
       "CREATE INDEX idx_contents_status ON contents (status)",
+      "CREATE INDEX idx_contents_created ON contents (created)",
     ],
   })
 
