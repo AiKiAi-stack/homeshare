@@ -131,18 +131,25 @@ def is_definitive_parse_failure(e: Exception) -> bool:
             or "no supported" in msg or "不支持播放列表" in msg)
 
 
+def is_env_error(e: Exception) -> bool:
+    """服务器环境问题（非链接问题）：应标记 failed 而非 link_only，便于管理员排查"""
+    msg = str(e).lower()
+    return ("ffmpeg is not installed" in msg or "no space left" in msg
+            or "disk full" in msg)
+
+
 def download_with_retry(url: str, workdir: str, max_retries: int = 2,
                         delay: float = 5.0,
                         downloader: Callable[[str, str], DownloadResult] = download_video,
                         sleep: Callable[[float], None] = time.sleep) -> DownloadResult:
-    """下载并重试瞬时错误；确定解析失败立即放弃（避免把可恢复错误写死为 link_only）"""
+    """下载并重试瞬时错误；确定解析失败/环境错误立即放弃"""
     last_error: Optional[Exception] = None
     for attempt in range(max_retries + 1):
         try:
             return downloader(url, workdir)
         except Exception as e:  # noqa: BLE001 - 统一按失败处理
             last_error = e
-            if is_definitive_parse_failure(e) or attempt >= max_retries:
+            if is_definitive_parse_failure(e) or is_env_error(e) or attempt >= max_retries:
                 raise
             LOG.warning("下载失败（第 %d 次，%ss 后重试）: %s", attempt + 1, delay, e)
             sleep(delay)
@@ -160,8 +167,12 @@ def process_record(pb: PbClient, record: dict, workdir: str,
     try:
         result = downloader(url, workdir)
     except Exception as e:
-        LOG.warning("%s 解析/下载失败，降级 link_only: %s", rid, e)
-        pb.update(rid, {"status": STATUS_LINK_ONLY, "error": str(e)[:500]})
+        if is_env_error(e):
+            LOG.error("%s 服务器环境错误（非链接问题），标记 failed: %s", rid, e)
+            pb.update(rid, {"status": STATUS_FAILED, "error": f"服务器环境问题: {e}"[:500]})
+        else:
+            LOG.warning("%s 解析/下载失败，降级 link_only: %s", rid, e)
+            pb.update(rid, {"status": STATUS_LINK_ONLY, "error": str(e)[:500]})
         return
 
     fields = {"status": STATUS_READY}

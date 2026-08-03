@@ -64,6 +64,20 @@ class ProcessRecordTest(unittest.TestCase):
         self.assertEqual(statuses, ["downloading", "link_only"])
         self.assertIn("unsupported url", pb.updates[-1]["fields"]["error"])
 
+    def test_env_error_marks_failed_not_link_only(self):
+        """服务器环境错误（如缺 ffmpeg）应标记 failed 而非 link_only（链接本身没问题）"""
+        pb = FakePb()
+
+        def fake_download(url, workdir):
+            raise RuntimeError("ERROR: You have requested merging of multiple formats "
+                               "but ffmpeg is not installed.")
+
+        process_record(pb, {"id": "rec1", "original_url": "https://www.bilibili.com/video/x/"}, "/tmp", fake_download)
+
+        statuses = [u["fields"]["status"] for u in pb.updates]
+        self.assertEqual(statuses, ["downloading", "failed"])
+        self.assertIn("ffmpeg", pb.updates[-1]["fields"]["error"])
+
     def test_upload_failure_marks_failed(self):
         """文件上传失败 -> failed，不降级 link_only（可区分排查）"""
         pb = FakePb()
@@ -114,6 +128,19 @@ class RetryTest(unittest.TestCase):
         def fail(url, workdir):
             calls.append(1)
             raise RuntimeError("Unsupported URL: https://x")
+
+        with self.assertRaises(RuntimeError):
+            worker.download_with_retry("https://x", "/tmp", max_retries=3,
+                                       downloader=fail, sleep=lambda _: None)
+        self.assertEqual(len(calls), 1)
+
+    def test_env_error_no_retry(self):
+        """环境错误（ffmpeg 缺失）不重试，直接抛（重试无意义）"""
+        calls = []
+
+        def fail(url, workdir):
+            calls.append(1)
+            raise RuntimeError("ffmpeg is not installed")
 
         with self.assertRaises(RuntimeError):
             worker.download_with_retry("https://x", "/tmp", max_retries=3,
