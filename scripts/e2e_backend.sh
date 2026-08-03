@@ -41,3 +41,9 @@ PB_BASE_URL="$BASE_URL" \
 PB_SUPERUSER_EMAIL="$ADMIN_EMAIL" \
 PB_SUPERUSER_PASSWORD="$ADMIN_PASSWORD" \
   python3 "$REPO_ROOT/scripts/rule_matrix.py"
+
+# realtime 推送验证（SSE 连接 → 订阅 → create/update/delete 推送断言）
+PB_BASE_URL="$BASE_URL" \
+PB_ADMIN_EMAIL="$ADMIN_EMAIL" \
+PB_ADMIN_PASSWORD="$ADMIN_PASSWORD" \
+  node "$REPO_ROOT/scripts/realtime_check.mjs"

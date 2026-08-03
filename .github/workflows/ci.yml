@@ -24,7 +24,7 @@ jobs:
             https://github.com/pocketbase/pocketbase/releases/download/v0.39.10/pocketbase_0.39.10_linux_amd64.zip
           unzip -q /tmp/pb.zip -d /tmp/pb
           chmod +x /tmp/pb/pocketbase
-      - name: Backend e2e (rule matrix)
+      - name: Backend e2e (rule matrix + realtime)
         run: PB_BIN=/tmp/pb/pocketbase bash scripts/e2e_backend.sh
 
   frontend:
