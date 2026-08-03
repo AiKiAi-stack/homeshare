@@ -6,5 +6,5 @@ export const pb = new PocketBase(import.meta.env.VITE_PB_URL ?? window.location.
 export function fileUrl(rec: ContentRecord, field: 'poster' | 'video_file'): string {
   const name = rec[field]
   if (!name) return ''
-  return pb.files.getUrl(rec, name)
+  return pb.files.getURL(rec, name)
 }
