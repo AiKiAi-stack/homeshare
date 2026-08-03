@@ -103,8 +103,9 @@ npm run build   # 产出 frontend/dist，拷贝到 backend/pb_public/
 ## 状态
 
 - [x] v1 代码：PocketBase（contents 集合 + 权限规则，8/8 规则矩阵通过）
-- [x] v1 代码：下载 worker（yt-dlp，7/7 单测通过）
-- [x] v1 代码：Vue 3 前端（类型检查 + 构建通过）
-- [x] v1 代码：docker-compose 编排 + 部署文档
+- [x] v1 代码：下载 worker（yt-dlp，11/11 单测通过；瞬时错误重试、失败可重试）
+- [x] v1 代码：Vue 3 前端（vitest 7/7 + 类型检查 + 构建通过；播放页 realtime）
+- [x] v1 代码：docker-compose 编排 + 部署文档 + 数据备份脚本 + CI
+- [x] 提取器摸底：yt-dlp 2026.07.04 内置 Douyin / XiaoHongShu 提取器
 - [ ] Spike 验收：**抖音真实链接 → 家庭服务器 → 手机浏览器播放**（需在服务器上实跑，见 docs/SPIKE.md）
 - [ ] Backlog：外网访问、小红书解析、更多内容类型、手动排序

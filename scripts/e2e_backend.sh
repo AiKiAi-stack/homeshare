@@ -32,6 +32,11 @@ for _ in $(seq 1 30); do
   sleep 1
 done
 
+if ! curl -sf "$BASE_URL/api/health" >/dev/null 2>&1; then
+  echo "错误：PocketBase 未在 $BASE_URL 就绪（30s 超时）" >&2
+  exit 1
+fi
+
 PB_BASE_URL="$BASE_URL" \
 PB_SUPERUSER_EMAIL="$ADMIN_EMAIL" \
 PB_SUPERUSER_PASSWORD="$ADMIN_PASSWORD" \
