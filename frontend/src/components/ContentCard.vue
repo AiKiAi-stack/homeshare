@@ -61,6 +61,10 @@ const emit = defineEmits<{
   display: flex;
   flex-direction: column;
 }
+.content-card:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
 .thumb {
   position: relative;
   aspect-ratio: 16 / 9;

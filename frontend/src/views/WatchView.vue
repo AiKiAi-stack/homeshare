@@ -82,7 +82,13 @@ async function onRetry() {
     </div>
 
     <div v-if="record.status === 'ready' && record.video_file" class="player card">
-      <video :src="fileUrl(record, 'video_file')" controls playsinline preload="metadata" />
+      <video
+        :src="fileUrl(record, 'video_file')"
+        controls
+        playsinline
+        preload="metadata"
+        :poster="record.poster ? fileUrl(record, 'poster') : undefined"
+      />
     </div>
 
     <div v-else-if="record.status === 'link_only'" class="card placeholder">
@@ -142,6 +148,8 @@ async function onRetry() {
   width: 100%;
   display: block;
   background: #000;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
 }
 .placeholder {
   padding: 1.5rem;
