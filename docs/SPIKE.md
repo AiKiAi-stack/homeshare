@@ -2,13 +2,21 @@
 
 **这是止损门槛**：spike 通过才继续 v1；失败则 MVP 降级为「手动上传视频文件 + 家庭相册式观看」。
 
-## 验收标准（全部满足才算通过）
+## 本地已验证（2026-08-03，无需服务器）
 
-- [ ] 从手机抖音 app 复制分享链接，粘贴到 homeshare 页面，记录进入 `pending`
-- [ ] worker 自动接手：解析 → `downloading` → 下载完成 → `ready`，状态变化实时可见（realtime）
+- [x] 后端迁移与权限规则：`bash scripts/e2e_backend.sh` → 8/8 矩阵通过
+- [x] worker 真实下载链路：pending → downloading → ready（yt-dlp 下载 5.26MiB 视频 + 标题提取 + 文件上传）
+- [x] 视频文件 Range 流式：`GET /api/files/...` 返回 206 + Content-Range（手机播放器拖动可用，v1 无需 Caddy/nginx）
+- [x] 前端：vue-tsc + vite build 通过；PocketBase 托管首页与资源 200
+
+## 待服务器实跑（止损门槛的剩余部分）
+
+- [ ] 手机抖音 app 复制分享链接，粘贴到 homeshare 页面，记录进入 `pending`
+- [ ] worker 自动接手：`pending → downloading → ready`，状态变化 realtime 可见
 - [ ] 另一台设备（手机浏览器，家庭 WiFi）打开 feed，点开视频**直接播放**（无需任何 app、无需登录）
-- [ ] 解析失败的链接自动降级为 `link_only`（feed 中显示原始链接，点开跳原站），不阻塞其他内容
+- [ ] 解析失败的链接自动降级为 `link_only`
 - [ ] 全程运行在家庭服务器 Docker Compose 上（`pocketbase` + `worker` 两容器）
+- [ ] **抖音真实链接解析**（yt-dlp 对抖音的支持随反爬变化，这是 spike 真正的风险点）
 
 ## 实施步骤草案
 
