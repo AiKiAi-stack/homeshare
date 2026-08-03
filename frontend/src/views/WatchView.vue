@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { pb, fileUrl } from '../lib/pb'
 import { useAuth } from '../composables/useAuth'
@@ -12,8 +12,9 @@ const { currentUser } = useAuth()
 
 const record = ref<ContentRecord | null>(null)
 const notFound = ref(false)
+let unsub: (() => void) | undefined
 
-onMounted(async () => {
+async function fetchRecord(): Promise<void> {
   try {
     record.value = (await pb.collection('contents').getOne(route.params.id as string, {
       expand: 'submitted_by',
@@ -21,6 +22,22 @@ onMounted(async () => {
   } catch {
     notFound.value = true
   }
+}
+
+onMounted(async () => {
+  await fetchRecord()
+  // realtime：下载状态变化（pending→downloading→ready）实时刷新，无需手动刷新
+  try {
+    unsub = await pb.collection('contents').subscribe(route.params.id as string, () => {
+      void fetchRecord()
+    })
+  } catch {
+    // realtime 不可用时降级为静默（页面刷新兜底）
+  }
+})
+
+onUnmounted(() => {
+  unsub?.()
 })
 
 async function onRemove() {

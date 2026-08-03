@@ -52,3 +52,9 @@ export function formatTime(iso: string): string {
   if (day < 7) return `${day} 天前`
   return d.toLocaleDateString('zh-CN')
 }
+
+/** 从分享文本中提取第一个 URL（抖音/小红书分享文案常带前后缀） */
+export function extractUrl(text: string): string {
+  const m = text.match(/https?:\/\/[^\s，。、"'<>]+/i)
+  return m ? m[0] : text.trim()
+}

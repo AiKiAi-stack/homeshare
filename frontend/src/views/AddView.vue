@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '../composables/useAuth'
 import { useContents } from '../composables/useContents'
 import { loginDialogOpen } from '../ui'
-import { extractUrl } from '../lib/pb'
+import { extractUrl } from '../types'
 import type { ContentSource } from '../types'
 
 const route = useRoute()

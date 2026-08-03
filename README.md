@@ -82,14 +82,20 @@ curl http://192.168.1.10:8080/    # 应返回首页 HTML
 ## 本地开发
 
 ```bash
-# 后端（本地跑 PocketBase 验证迁移/规则）
-cd backend && ./pocketbase serve --http=127.0.0.1:8090
+# 后端（本地无 Docker 时的验证方式）
+# 1) 下载 PocketBase 二进制（与 backend/Dockerfile 中的版本一致）：
+#    https://github.com/pocketbase/pocketbase/releases/tag/v0.39.10
+#    解压后：./pocketbase serve --http=127.0.0.1:8090 \
+#       --dir=./pb_data --migrationsDir=backend/pb_migrations --publicDir=backend/pb_public
+# 2) 或者跑一键后端验证（自动起服务+规则矩阵，需要 pb 二进制）：
+PB_BIN=/path/to/pocketbase bash scripts/e2e_backend.sh
 
 # worker 单测
 cd worker && python3 -m unittest discover -s tests
 
 # 前端
 cd frontend && npm install && npm run dev
+npm test        # vitest 单测
 npm run build   # 产出 frontend/dist，拷贝到 backend/pb_public/
 ```
 

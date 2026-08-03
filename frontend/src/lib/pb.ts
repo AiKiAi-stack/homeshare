@@ -8,8 +8,3 @@ export function fileUrl(rec: ContentRecord, field: 'poster' | 'video_file'): str
   if (!name) return ''
   return pb.files.getUrl(rec, name)
 }
-
-export function extractUrl(text: string): string {
-  const m = text.match(/https?:\/\/[^\s，。、"'<>]+/i)
-  return m ? m[0] : text.trim()
-}
