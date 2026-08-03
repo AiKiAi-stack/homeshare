@@ -1,59 +1,68 @@
 # homeshare
 
-数据驱动的家庭共享空间 —— 底座 + 第一个 app（视频分享）。
+把只装在备用机/电脑上的 app 里的视频，一键存进家里的小服务器——全家任何设备在浏览器里**点开即看**，不用装 app、不用登录。
 
-**定位**：与 Dashy/Homarr 等 config 驱动导航页相对。格子和内容都是数据库记录，任一设备写入，其他设备实时可见。视频分享（把只装在备用机/电脑上的 app 里的内容「点开即看」地分享给家人）是底座上的第一个 app。
+## 它解决什么问题
 
-**核心性质**：每个能力必须以「数据库记录 + realtime 同步」的形式落在底座上；凡是只能一次性使用、不进底座的东西，一律砍掉。
+有些 app 只装在你的备用机或电脑上，家里人不用这些 app。你在里面刷到好视频，想分享给家人：发微信链接打不开、对方没装 app、链接还会失效。
+
+homeshare 的做法：**粘贴分享链接 → 家里的小服务器自动下载视频本体 → 家人在手机/平板/电视浏览器直接播放**。
+
+## 特性
+
+- **存链接即分享**：粘贴抖音 / 小红书 / B 站等分享链接，服务器自动解析下载，标题自动提取
+- **免装 app、免登录观看**：接收方零摩擦，浏览器打开即看（视频 Range 流式，可拖动进度）
+- **实时同步**：任一设备存入的内容，其他设备秒级可见（realtime 推送）
+- **失败兜底**：解析不了的链接自动降级为原始链接（可点开跳原站），不阻塞使用
+- **数据自持**：视频文件与数据全部存在你自己的服务器上，不依赖任何第三方
+- **可扩展底座**：内容 = 数据库记录 + realtime 同步，未来加音乐/照片/待办等类型只需新增记录
+
+## 快速开始（家庭服务器）
+
+前置：服务器已装 Docker + Docker Compose；路由器给服务器做了 DHCP 保留（固定局域网 IP）。
+
+```bash
+git clone https://github.com/AiKiAi-stack/homeshare.git
+cd homeshare
+cp .env.example .env      # 编辑：PB_ADMIN_EMAIL / PB_ADMIN_PASSWORD
+docker compose up -d --build
+```
+
+- 前端：`http://<服务器IP>:8080`（手机/平板/PC 浏览器直接打开）
+- 管理后台：`http://<服务器IP>:8080/_/`（用 `.env` 管理员账号登录，创建家人账号）
+- **抖音解析**：抖音反爬需要浏览器 cookies，导出 `cookies.txt` 后解除 compose 中 worker 的挂载注释（详见 README 下方部署说明与 [docs/SPIKE.md](docs/SPIKE.md)）
+
+完整部署细节（含 cookies、升级、备份）见下方「部署说明」。
+
+## 技术栈
+
+| 层 | 选型 |
+|---|---|
+| 后端 | PocketBase 0.39（SQLite + 账号体系 + realtime + 文件存储，单二进制） |
+| 下载 worker | Python + yt-dlp（独立进程） |
+| 前端 | Vue 3 + TypeScript（移动端优先单页） |
+| 部署 | Docker Compose（pocketbase + worker 两容器） |
 
 ## 架构
 
 ```
-手机/平板/PC 浏览器（Vue 3 + TS 单页，移动端优先信息流）
-        │  HTTP（v1：家庭局域网）
+手机/平板/PC 浏览器（Vue 3 + TS，移动端优先信息流）
+        │  HTTP
         ▼
-Caddy/nginx（v1 未启用，外网访问时引入）
-        ▼
-PocketBase（SQLite + 账号 + realtime + 文件存储，同时托管前端 SPA）
+PocketBase（SQLite + 账号 + realtime + 文件存储，托管前端 SPA 与视频文件）
         ▲
-        │ 轮询 pending / realtime
-Python worker（yt-dlp 下载引擎，独立容器）
+        │ 轮询 / realtime
+Python worker（yt-dlp 下载引擎）
 ```
 
-## 已拍板决策
+## 文档
 
-| # | 决策 |
-|---|---|
-| 1 | 定位 = 底座 + app#1；纪律 = 功能必须落在「记录 + realtime」，v1 不预建平台功能 |
-| 2 | 平台 = 抖音 > 小红书（均为短视频）；spike 打抖音；全平台覆盖不做 |
-| 3 | 止损线 = spike 打通「分享链接 → 下载 → 手机浏览器播放」才继续；失败降级为「手动上传 + 家庭相册」 |
-| 4 | 后端 = PocketBase（单二进制）；下载 worker 为独立 Python 进程 |
-| 5 | 前端 = 形态 a（移动端信息流）+ Vue 3 + TS；URL 直通入口 `/add?url=...` |
-| 6 | 部署 = v1 局域网 HTTP + 固定 IP（DHCP 保留）；外网访问进 backlog（先测 80/443，被封则 DDNS + Caddy 8443） |
-| 7 | 信任边界 = 读匿名、写需账号（账号由管理员发放）、删 = 仅提交者或 admin |
-| 8 | 数据模型 = 单表 `contents`；`plugins` 表砍掉；feed 按时间倒序；解析失败降级 `link_only` |
+- [docs/DECISIONS.md](docs/DECISIONS.md) — 立项决策记录（定位、止损线、信任边界、数据模型）
+- [docs/ROADMAP.md](docs/ROADMAP.md) — 路线图与状态（含 Backlog）
+- [docs/SPIKE.md](docs/SPIKE.md) — spike 验收清单
+- [docs/ril/](docs/ril/) — 项目长期记忆（关键发现与踩坑记录）
 
-完整决策记录见 [docs/DECISIONS.md](docs/DECISIONS.md)，spike 验收清单见 [docs/SPIKE.md](docs/SPIKE.md)。
-
-## 目录结构
-
-```
-backend/
-  Dockerfile             PocketBase 镜像（固定版本 + sha256 校验）
-  docker-entrypoint.sh   superuser 引导 + serve
-  pb_migrations/         数据库迁移（contents 集合 = 源码，必须入库）
-  pb_public/             前端构建产物（PocketBase 直接托管）
-worker/
-  worker.py              下载 worker（yt-dlp）
-  tests/                 单测
-frontend/                Vue 3 + TS 源码（npm run build 产出到 backend/pb_public）
-docker-compose.yml       一键部署（pocketbase + worker 两容器）
-docs/
-  DECISIONS.md           决策记录（grilling 结论）
-  SPIKE.md               spike 验收清单
-```
-
-## 部署（家庭服务器）
+## 部署说明
 
 前置：服务器已装 Docker + Docker Compose 插件；路由器给服务器做了 DHCP 保留（固定局域网 IP）。
 
@@ -74,8 +83,6 @@ docker compose ps                 # 两个容器都应为 running
 curl http://192.168.1.10:8080/    # 应返回首页 HTML
 ```
 
-- 前端：`http://192.168.1.10:8080`（手机/平板/PC 浏览器直接打开）
-- 管理后台：`http://192.168.1.10:8080/_/`（用 `.env` 里的管理员账号登录）
 - **创建家人账号**：管理后台 → Users 集合 → 新建记录（邮箱 + 密码），把账号发给会「存内容」的家人；只看的人不需要账号。
 - **抖音解析（cookies）**：抖音反爬需要浏览器 cookies。用浏览器扩展（如 "Get cookies.txt LOCALLY"）从你的抖音会话导出 `cookies.txt` 放到仓库根目录，解除 `docker-compose.yml` 中 worker 的 cookies 挂载注释后 `docker compose up -d`。不配置时抖音链接自动降级为原始链接（仍可点开跳转）。
 - 升级：`git pull && docker compose up -d --build`
@@ -103,12 +110,13 @@ npm test        # vitest 单测
 npm run build   # 产出 frontend/dist，拷贝到 backend/pb_public/
 ```
 
-## 状态
+## 目录结构
 
-- [x] v1 代码：PocketBase（contents 集合 + 权限规则，8/8 规则矩阵通过）
-- [x] v1 代码：下载 worker（yt-dlp，11/11 单测通过；瞬时错误重试、失败可重试）
-- [x] v1 代码：Vue 3 前端（vitest 7/7 + 类型检查 + 构建通过；播放页 realtime）
-- [x] v1 代码：docker-compose 编排 + 部署文档 + 数据备份脚本 + CI
-- [x] 提取器摸底：yt-dlp 2026.07.04 内置 Douyin / XiaoHongShu 提取器
-- [ ] Spike 验收：**抖音真实链接 → 家庭服务器 → 手机浏览器播放**（需在服务器上实跑，见 docs/SPIKE.md）
-- [ ] Backlog：外网访问、小红书解析、更多内容类型、手动排序
+```
+backend/            PocketBase 镜像 + 迁移（contents 集合）+ 前端构建产物 pb_public
+worker/             yt-dlp 下载 worker（worker.py + 单测）
+frontend/           Vue 3 + TS 源码
+scripts/            验证/部署/备份脚本（e2e、realtime、SDK 检查、冒烟、备份）
+docs/               决策记录、路线图、spike 验收、RIL 项目记忆
+docker-compose.yml  一键部署
+```
