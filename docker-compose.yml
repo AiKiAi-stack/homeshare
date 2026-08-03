@@ -1,0 +1,27 @@
+services:
+  pocketbase:
+    build: ./backend
+    container_name: homeshare-pb
+    restart: unless-stopped
+    ports:
+      - "${PB_PORT:-8080}:8080"
+    environment:
+      PB_ADMIN_EMAIL: ${PB_ADMIN_EMAIL:?请在 .env 中设置 PB_ADMIN_EMAIL}
+      PB_ADMIN_PASSWORD: ${PB_ADMIN_PASSWORD:?请在 .env 中设置 PB_ADMIN_PASSWORD}
+    volumes:
+      - pb_data:/pb/pb_data
+
+  worker:
+    build: ./worker
+    container_name: homeshare-worker
+    restart: unless-stopped
+    depends_on:
+      - pocketbase
+    environment:
+      PB_URL: http://pocketbase:8080
+      PB_ADMIN_EMAIL: ${PB_ADMIN_EMAIL:?请在 .env 中设置 PB_ADMIN_EMAIL}
+      PB_ADMIN_PASSWORD: ${PB_ADMIN_PASSWORD:?请在 .env 中设置 PB_ADMIN_PASSWORD}
+      POLL_INTERVAL: ${POLL_INTERVAL:-5}
+
+volumes:
+  pb_data:

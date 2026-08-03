@@ -38,14 +38,66 @@ Python worker（yt-dlp 下载引擎，独立容器）
 ## 目录结构
 
 ```
+backend/
+  Dockerfile             PocketBase 镜像（固定版本 + sha256 校验）
+  docker-entrypoint.sh   superuser 引导 + serve
+  pb_migrations/         数据库迁移（contents 集合 = 源码，必须入库）
+  pb_public/             前端构建产物（PocketBase 直接托管）
+worker/
+  worker.py              下载 worker（yt-dlp）
+  tests/                 单测
+frontend/                Vue 3 + TS 源码（npm run build 产出到 backend/pb_public）
+docker-compose.yml       一键部署（pocketbase + worker 两容器）
 docs/
-  DECISIONS.md   决策记录（grilling 结论）
-  SPIKE.md       spike 验收清单
-README.md
+  DECISIONS.md           决策记录（grilling 结论）
+  SPIKE.md               spike 验收清单
+```
+
+## 部署（家庭服务器）
+
+前置：服务器已装 Docker + Docker Compose 插件；路由器给服务器做了 DHCP 保留（固定局域网 IP）。
+
+```bash
+# 1. 克隆仓库（假设固定 IP 为 192.168.1.10，按实际修改）
+git clone https://github.com/AiKiAi-stack/homeshare.git
+cd homeshare
+
+# 2. 配置环境变量
+cp .env.example .env
+#   编辑 .env：PB_ADMIN_EMAIL / PB_ADMIN_PASSWORD 换成你自己的
+
+# 3. 构建并启动（首次会拉取基础镜像，需要几分钟）
+docker compose up -d --build
+
+# 4. 验证
+docker compose ps                 # 两个容器都应为 running
+curl http://192.168.1.10:8080/    # 应返回首页 HTML
+```
+
+- 前端：`http://192.168.1.10:8080`（手机/平板/PC 浏览器直接打开）
+- 管理后台：`http://192.168.1.10:8080/_/`（用 `.env` 里的管理员账号登录）
+- **创建家人账号**：管理后台 → Users 集合 → 新建记录（邮箱 + 密码），把账号发给会「存内容」的家人；只看的人不需要账号。
+- 升级：`git pull && docker compose up -d --build`
+
+## 本地开发
+
+```bash
+# 后端（本地跑 PocketBase 验证迁移/规则）
+cd backend && ./pocketbase serve --http=127.0.0.1:8090
+
+# worker 单测
+cd worker && python3 -m unittest discover -s tests
+
+# 前端
+cd frontend && npm install && npm run dev
+npm run build   # 产出 frontend/dist，拷贝到 backend/pb_public/
 ```
 
 ## 状态
 
-- [ ] Spike：抖音分享链接 → 服务器下载 → 手机浏览器播放（止损门槛）
-- [ ] v1 MVP：PocketBase 部署 + contents 表 + worker + Vue 3 前端 + 局域网部署
+- [x] v1 代码：PocketBase（contents 集合 + 权限规则，8/8 规则矩阵通过）
+- [x] v1 代码：下载 worker（yt-dlp，7/7 单测通过）
+- [x] v1 代码：Vue 3 前端（类型检查 + 构建通过）
+- [x] v1 代码：docker-compose 编排 + 部署文档
+- [ ] Spike 验收：**抖音真实链接 → 家庭服务器 → 手机浏览器播放**（需在服务器上实跑，见 docs/SPIKE.md）
 - [ ] Backlog：外网访问、小红书解析、更多内容类型、手动排序
