@@ -38,7 +38,9 @@ export function useContents() {
         const rec = e.record as unknown as ContentRecord
         if (e.action === 'create') {
           if (!items.value.some((i) => i.id === rec.id)) {
-            void fetchOne(rec.id).then((full) => items.value.unshift(full))
+            void fetchOne(rec.id)
+              .then((full) => items.value.unshift(full))
+              .catch(() => {}) // 补充 expand 失败时静默，等待下次 load
           }
         } else if (e.action === 'update') {
           const idx = items.value.findIndex((i) => i.id === rec.id)

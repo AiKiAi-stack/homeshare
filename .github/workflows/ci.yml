@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install worker deps
+        run: pip install requests yt-dlp
+      - name: Worker unit tests
+        run: python -m unittest discover -s tests
+        working-directory: worker
+      - name: Download PocketBase 0.39.10
+        run: |
+          curl -fsSL -o /tmp/pb.zip \
+            https://github.com/pocketbase/pocketbase/releases/download/v0.39.10/pocketbase_0.39.10_linux_amd64.zip
+          unzip -q /tmp/pb.zip -d /tmp/pb
+          chmod +x /tmp/pb/pocketbase
+      - name: Backend e2e (rule matrix)
+        run: PB_BIN=/tmp/pb/pocketbase bash scripts/e2e_backend.sh
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: npm ci
+        working-directory: frontend
+      - name: Unit tests
+        run: npm test
+        working-directory: frontend
+      - name: Type-check
+        run: npm run typecheck
+        working-directory: frontend
+      - name: Build
+        run: npm run build
+        working-directory: frontend
+      - name: Verify pb_public is in sync with fresh build
+        run: |
+          rm -rf /tmp/pb_check && cp -r frontend/dist /tmp/pb_check
+          diff -r /tmp/pb_check backend/pb_public
