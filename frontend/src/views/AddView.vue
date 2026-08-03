@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '../composables/useAuth'
 import { useContents } from '../composables/useContents'
 import { loginDialogOpen } from '../ui'
-import { extractUrl } from '../types'
+import { toast } from '../toast'
+import { detectSource, extractUrl } from '../types'
 import type { ContentSource } from '../types'
 
 const route = useRoute()
@@ -17,14 +18,24 @@ const source = ref<ContentSource>('douyin')
 const busy = ref(false)
 const err = ref('')
 
+// 粘贴链接后按域名自动识别来源（抖音/小红书），省去手选
+watch(url, (v) => {
+  const detected = detectSource(extractUrl(v))
+  if (detected !== 'other') {
+    source.value = detected
+  }
+})
+
 async function submit() {
   if (!url.value.trim()) return
   busy.value = true
   err.value = ''
   try {
     await addLink(extractUrl(url.value), source.value)
+    toast('已加入下载队列', 'success')
     router.push('/')
   } catch (e) {
+    toast((e as Error).message, 'error')
     err.value = (e as Error).message
   } finally {
     busy.value = false

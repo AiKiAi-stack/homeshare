@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { extractUrl, formatTime, SOURCE_LABEL, STATUS_LABEL } from './types'
+import { detectSource, extractUrl, formatTime, SOURCE_LABEL, STATUS_LABEL } from './types'
 
 describe('extractUrl', () => {
   it('从分享文案中提取 URL', () => {
@@ -26,6 +26,20 @@ describe('formatTime', () => {
     expect(formatTime(new Date(Date.now() - 5 * 60000).toISOString())).toBe('5 分钟前')
     expect(formatTime(new Date(Date.now() - 3 * 3600000).toISOString())).toBe('3 小时前')
     expect(formatTime(new Date(Date.now() - 2 * 86400000).toISOString())).toBe('2 天前')
+  })
+})
+
+describe('detectSource', () => {
+  it('按域名识别来源', () => {
+    expect(detectSource('https://v.douyin.com/abc/')).toBe('douyin')
+    expect(detectSource('https://www.douyin.com/video/123')).toBe('douyin')
+    expect(detectSource('https://www.xiaohongshu.com/explore/abc')).toBe('xiaohongshu')
+    expect(detectSource('https://xhslink.com/a/b')).toBe('xiaohongshu')
+  })
+
+  it('未知/无效链接归为 other', () => {
+    expect(detectSource('https://www.bilibili.com/video/BV1xx')).toBe('other')
+    expect(detectSource('不是链接')).toBe('other')
   })
 })
 

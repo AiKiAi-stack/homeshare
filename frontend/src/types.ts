@@ -58,3 +58,16 @@ export function extractUrl(text: string): string {
   const m = text.match(/https?:\/\/[^\s，。、"'<>]+/i)
   return m ? m[0] : text.trim()
 }
+
+/** 从链接域名自动识别来源（减少添加时手选） */
+export function detectSource(url: string): ContentSource {
+  let host = ''
+  try {
+    host = new URL(url).hostname
+  } catch {
+    return 'other'
+  }
+  if (host.includes('douyin')) return 'douyin'
+  if (host.includes('xiaohongshu') || host.includes('xhslink')) return 'xiaohongshu'
+  return 'other'
+}

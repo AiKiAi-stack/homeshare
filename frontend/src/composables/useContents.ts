@@ -1,6 +1,27 @@
 import { onUnmounted, ref } from 'vue'
 import { pb } from '../lib/pb'
+import { toast } from '../toast'
 import type { ContentRecord, ContentSource } from '../types'
+
+/** 浏览器通知：下载完成时提示（需要用户授权，无则静默降级） */
+function notifyReady(rec: ContentRecord): void {
+  const title = rec.title || '视频可以看了'
+  toast(`下载完成：${title}`, 'success')
+  if ('Notification' in window && Notification.permission === 'granted') {
+    try {
+      new Notification('homeshare', { body: title })
+    } catch {
+      // 某些环境（iOS Safari）不支持构造 Notification，静默降级
+    }
+  }
+}
+
+/** 请求通知权限（在用户交互链路中调用） */
+export function requestNotifyPermission(): void {
+  if ('Notification' in window && Notification.permission === 'default') {
+    void Notification.requestPermission().catch(() => {})
+  }
+}
 
 export function useContents() {
   const items = ref<ContentRecord[]>([])
@@ -45,10 +66,18 @@ export function useContents() {
         } else if (e.action === 'update') {
           const idx = items.value.findIndex((i) => i.id === rec.id)
           if (idx >= 0) {
+            const prev = items.value[idx]
             // realtime 记录无 expand，保留旧的提交者信息
             items.value[idx] = {
               ...rec,
-              expand: items.value[idx].expand ?? rec.expand,
+              expand: prev.expand ?? rec.expand,
+            }
+            // 下载完成通知：pending/downloading -> ready
+            if (
+              (prev.status === 'pending' || prev.status === 'downloading') &&
+              rec.status === 'ready'
+            ) {
+              notifyReady(rec)
             }
           }
         } else if (e.action === 'delete') {
@@ -70,6 +99,7 @@ export function useContents() {
       status: 'pending',
       submitted_by: user.id,
     })
+    requestNotifyPermission()
   }
 
   async function remove(id: string): Promise<void> {

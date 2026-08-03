@@ -3,6 +3,7 @@ import { onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { pb, fileUrl } from '../lib/pb'
 import { useAuth } from '../composables/useAuth'
+import { toast } from '../toast'
 import { SOURCE_LABEL, STATUS_LABEL, formatTime } from '../types'
 import type { ContentRecord } from '../types'
 
@@ -45,9 +46,10 @@ async function onRemove() {
   if (!window.confirm(`删除「${record.value.title || '这条内容'}」？`)) return
   try {
     await pb.collection('contents').delete(record.value.id)
+    toast('已删除', 'success')
     router.push('/')
   } catch (e) {
-    window.alert(`删除失败：${(e as Error).message}`)
+    toast(`删除失败：${(e as Error).message}`, 'error')
   }
 }
 
@@ -55,8 +57,9 @@ async function onRetry() {
   if (!record.value) return
   try {
     await pb.collection('contents').update(record.value.id, { status: 'pending', error: '' })
+    toast('已重新加入下载队列', 'success')
   } catch (e) {
-    window.alert(`重试失败：${(e as Error).message}`)
+    toast(`重试失败：${(e as Error).message}`, 'error')
   }
 }
 </script>

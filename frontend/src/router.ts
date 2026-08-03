@@ -1,13 +1,11 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import FeedView from './views/FeedView.vue'
-import WatchView from './views/WatchView.vue'
-import AddView from './views/AddView.vue'
 
+// 路由级懒加载：首屏只加载 feed，watch/add 按需分包
 export const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/', name: 'feed', component: FeedView },
-    { path: '/watch/:id', name: 'watch', component: WatchView },
-    { path: '/add', name: 'add', component: AddView },
+    { path: '/', name: 'feed', component: () => import('./views/FeedView.vue') },
+    { path: '/watch/:id', name: 'watch', component: () => import('./views/WatchView.vue') },
+    { path: '/add', name: 'add', component: () => import('./views/AddView.vue') },
   ],
 })

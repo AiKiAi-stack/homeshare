@@ -3,6 +3,7 @@ import { useRouter } from 'vue-router'
 import { useAuth } from './composables/useAuth'
 import { loginDialogOpen } from './ui'
 import LoginDialog from './components/LoginDialog.vue'
+import ToastHost from './components/ToastHost.vue'
 
 const router = useRouter()
 const { isLoggedIn, currentUser, logout } = useAuth()
@@ -29,6 +30,7 @@ const { isLoggedIn, currentUser, logout } = useAuth()
   </main>
 
   <LoginDialog />
+  <ToastHost />
 </template>
 
 <style scoped>
