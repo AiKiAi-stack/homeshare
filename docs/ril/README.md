@@ -5,3 +5,4 @@
 ## 条目
 
 - [2026-08-03 round 1](2026-08-03-round1.md) — v1 代码完成：架构落地、PocketBase 0.39 关键差异、验证结果、剩余风险
+- [2026-08-03 round 2](2026-08-03-round2.md) — Deep Dive 改进轮：realtime 播放页、瞬时错误重试、failed 恢复路径、端口 bug、CI、备份
