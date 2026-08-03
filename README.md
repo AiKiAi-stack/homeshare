@@ -88,8 +88,10 @@ curl http://192.168.1.10:8080/    # 应返回首页 HTML
 #    https://github.com/pocketbase/pocketbase/releases/tag/v0.39.10
 #    解压后：./pocketbase serve --http=127.0.0.1:8090 \
 #       --dir=./pb_data --migrationsDir=backend/pb_migrations --publicDir=backend/pb_public
-# 2) 或者跑一键后端验证（自动起服务+规则矩阵，需要 pb 二进制）：
+# 2) 或者跑一键后端验证（自动起服务+规则矩阵+realtime，需要 pb 二进制）：
 PB_BIN=/path/to/pocketbase bash scripts/e2e_backend.sh
+#    对已运行实例单独验证：SDK 兼容（node scripts/sdk_check.mjs，需先 npm install）、
+#    realtime 推送（node scripts/realtime_check.mjs）
 
 # worker 单测
 cd worker && python3 -m unittest discover -s tests

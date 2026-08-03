@@ -205,6 +205,21 @@ def _reset_stale(pb: PbClient) -> None:
             LOG.warning("复位 %s 失败: %s", rec["id"], e)
 
 
+def process_pending(pb: PbClient, base_dir: str,
+                    downloader: Callable[[str, str], DownloadResult] = download_with_retry) -> bool:
+    """处理当前全部 pending 记录；返回是否还有剩余（供轮询循环判断）"""
+    items = pb.list_records(f"status = '{STATUS_PENDING}'")
+    for rec in items:
+        workdir = tempfile.mkdtemp(dir=base_dir)
+        try:
+            process_record(pb, rec, workdir, downloader=downloader)
+        except Exception as e:
+            LOG.error("处理 %s 出错: %s", rec.get("id"), e)
+        finally:
+            shutil.rmtree(workdir, ignore_errors=True)
+    return len(items) > 0
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     pb_url = os.environ.get("PB_URL", "http://localhost:8090")
@@ -222,18 +237,8 @@ def main() -> None:
         try:
             pb.login(email, password)
             _reset_stale(pb)
-            while True:
-                items = pb.list_records(f"status = '{STATUS_PENDING}'")
-                if not items:
-                    break
-                for rec in items:
-                    workdir = tempfile.mkdtemp(dir=base_dir)
-                    try:
-                        process_record(pb, rec, workdir)
-                    except Exception as e:
-                        LOG.error("处理 %s 出错: %s", rec.get("id"), e)
-                    finally:
-                        shutil.rmtree(workdir, ignore_errors=True)
+            while process_pending(pb, base_dir):
+                pass
         except Exception as e:
             LOG.error("轮询循环出错: %s", e)
         time.sleep(poll)

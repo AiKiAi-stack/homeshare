@@ -138,6 +138,58 @@ class RetryTest(unittest.TestCase):
             RuntimeError("connection reset")))
 
 
+class ProcessPendingTest(unittest.TestCase):
+    def _pending(self, *ids):
+        return [{"id": i, "original_url": f"https://v.douyin.com/{i}/"} for i in ids]
+
+    def _real_video(self):
+        d = tempfile.mkdtemp()
+        v = os.path.join(d, "x.mp4")
+        with open(v, "wb") as f:
+            f.write(b"video")
+        return v
+
+    def test_processes_all_pending(self):
+        """轮询循环：处理全部 pending 记录并返回 True"""
+        pb = FakePb()
+        pb.results["status = 'pending'"] = self._pending("r1", "r2")
+        v = self._real_video()
+
+        def fake(url, workdir):
+            return worker.DownloadResult(title="t", video_path=v)
+
+        with mock.patch.object(worker, "process_record",
+                               wraps=worker.process_record) as pr:
+            remaining = worker.process_pending(pb, "/tmp", downloader=fake)
+        self.assertTrue(remaining)
+        self.assertEqual([u["fields"]["status"] for u in pb.updates],
+                         ["downloading", "ready", "downloading", "ready"])
+        self.assertEqual(pr.call_count, 2)
+
+    def test_no_pending_returns_false(self):
+        pb = FakePb()
+        pb.results["status = 'pending'"] = []
+        self.assertFalse(worker.process_pending(pb, "/tmp"))
+
+    def test_one_failure_does_not_stop_others(self):
+        """单条处理异常不影响其余记录（循环容错）"""
+        pb = FakePb()
+        pb.results["status = 'pending'"] = self._pending("bad", "good")
+        v = self._real_video()
+
+        def flaky(url, workdir):
+            if "bad" in url:
+                raise RuntimeError("boom")
+            return worker.DownloadResult(title="ok", video_path=v)
+
+        remaining = worker.process_pending(pb, "/tmp", downloader=flaky)
+        self.assertTrue(remaining)
+        # bad -> link_only，good -> ready
+        by_id = {u["id"]: u["fields"]["status"] for u in pb.updates}
+        self.assertEqual(by_id["bad"], "link_only")
+        self.assertEqual(by_id["good"], "ready")
+
+
 class ResetStaleTest(unittest.TestCase):
     def test_resets_stale_downloading(self):
         pb = FakePb()
