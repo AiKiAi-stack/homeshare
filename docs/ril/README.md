@@ -8,3 +8,4 @@
 - [2026-08-03 round 2](2026-08-03-round2.md) — Deep Dive 改进轮：realtime 播放页、瞬时错误重试、failed 恢复路径、端口 bug、CI、备份
 - [2026-08-03 round 3](2026-08-03-round3.md) — 发布就绪：提取器摸底（风险降级）、服务器冒烟脚本、CHANGELOG
 - [2026-08-03 round 4](2026-08-03-round4.md) — realtime 实测验证（协议细节 + 空格坑）、SDK 0.27.1 对齐、realtime 接入 CI
+- [2026-08-03 round 7](2026-08-03-round7.md) — 本机部署 + Online Test：B 站全链路 ✅、抖音需 cookies（已实现支持）、env 错误分类修复
