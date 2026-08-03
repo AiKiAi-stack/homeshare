@@ -14,6 +14,7 @@
 | 6 | 部署 = v1 局域网 HTTP + 固定 IP（DHCP 保留）；外网访问进 backlog（先测 80/443，被封则 DDNS + Caddy 8443） |
 | 7 | 信任边界 = 读匿名、写需账号（管理员发放）、删 = 仅提交者或 admin |
 | 8 | 数据模型 = 单表 `contents`；feed 按时间倒序；解析失败降级 `link_only` |
+| 9 | 可持续性 = 旁路探针（金链接按平台复用最近 `ready` 记录、全链路复验、`probe_runs` + 邮件翻转报警）+ 家人可见服务状态角标 + yt-dlp 锁精确版（见 [ADR-0001](adr/0001-probe-monitoring.md)） |
 
 完整决策背景见 [docs/DECISIONS.md](DECISIONS.md)。
 
@@ -35,3 +36,6 @@
 - 更多内容类型（music/photo 等，`type` 字段已预留）与格子墙演化
 - 手动排序/置顶（`sort_order`）
 - 视频自动清理策略（worker `max_filesize=512MB` 已设上限）
+- 探针落地：`worker/probe.py` + host cron + `probe_runs` 集合迁移 + 邮件翻转报警（smtplib + SMTP_* 环境变量）
+- 前端服务状态角标：顶栏聚合点（全绿→绿/至少一红→黄/全红→红）+ `/status` 展开卡片网格（`probe_runs` realtime）
+- yt-dlp 锁精确版 + CI 改从 `requirements.txt` 安装
