@@ -7,7 +7,7 @@ import { useAuth } from '../composables/useAuth'
 import ContentCard from '../components/ContentCard.vue'
 
 const router = useRouter()
-const { items, loading, error, load, subscribe, remove } = useContents()
+const { items, loading, error, load, subscribe, remove, retry } = useContents()
 const { currentUser } = useAuth()
 
 onMounted(async () => {
@@ -25,6 +25,14 @@ async function onRemove(rec: ContentRecord) {
     await remove(rec.id)
   } catch (e) {
     window.alert(`删除失败：${(e as Error).message}`)
+  }
+}
+
+async function onRetry(rec: ContentRecord) {
+  try {
+    await retry(rec.id)
+  } catch (e) {
+    window.alert(`重试失败：${(e as Error).message}`)
   }
 }
 </script>
@@ -52,6 +60,7 @@ async function onRemove(rec: ContentRecord) {
         :own="isOwn(rec)"
         @open="(r) => router.push(`/watch/${r.id}`)"
         @remove="onRemove"
+        @retry="onRetry"
       />
     </div>
   </section>

@@ -74,9 +74,14 @@ export function useContents() {
     await pb.collection('contents').delete(id)
   }
 
+  /** 失败记录重试：复位为 pending 重新进入下载队列（仅本人/API 规则兜底） */
+  async function retry(id: string): Promise<void> {
+    await pb.collection('contents').update(id, { status: 'pending', error: '' })
+  }
+
   onUnmounted(() => {
     unsub?.()
   })
 
-  return { items, loading, error, load, subscribe, fetchOne, addLink, remove }
+  return { items, loading, error, load, subscribe, fetchOne, addLink, remove, retry }
 }

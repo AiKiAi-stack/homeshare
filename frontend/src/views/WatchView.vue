@@ -50,6 +50,15 @@ async function onRemove() {
     window.alert(`删除失败：${(e as Error).message}`)
   }
 }
+
+async function onRetry() {
+  if (!record.value) return
+  try {
+    await pb.collection('contents').update(record.value.id, { status: 'pending', error: '' })
+  } catch (e) {
+    window.alert(`重试失败：${(e as Error).message}`)
+  }
+}
 </script>
 
 <template>
@@ -82,6 +91,11 @@ async function onRemove() {
       <p class="muted">下载失败。</p>
       <p v-if="record.error" class="error">{{ record.error }}</p>
       <a :href="record.original_url" target="_blank" rel="noopener">打开原始链接 ↗</a>
+      <button
+        v-if="currentUser?.id === record.submitted_by"
+        class="danger"
+        @click="onRetry"
+      >重新下载</button>
     </div>
 
     <div v-else class="card placeholder">

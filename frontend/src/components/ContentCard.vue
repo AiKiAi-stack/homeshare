@@ -12,6 +12,7 @@ defineProps<{
 const emit = defineEmits<{
   open: [record: ContentRecord]
   remove: [record: ContentRecord]
+  retry: [record: ContentRecord]
 }>()
 </script>
 
@@ -35,6 +36,13 @@ const emit = defineEmits<{
       </div>
       <div v-if="record.status === 'failed' && record.error" class="error">
         {{ record.error }}
+      </div>
+      <div class="actions">
+        <button
+          v-if="own && record.status === 'failed'"
+          class="retry"
+          @click.stop="emit('retry', record)"
+        >重试</button>
       </div>
     </div>
     <button
@@ -101,6 +109,16 @@ const emit = defineEmits<{
   font-size: 0.72rem;
   color: var(--danger);
   word-break: break-all;
+}
+.actions {
+  margin-top: 0.4rem;
+}
+.retry {
+  padding: 0.2rem 0.7rem;
+  font-size: 0.72rem;
+  border-radius: 8px;
+  background: rgba(79, 124, 255, 0.14);
+  color: var(--accent-2);
 }
 .remove {
   position: absolute;
