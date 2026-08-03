@@ -83,10 +83,8 @@ class DownloadResult:
         self.thumb_path = thumb_path
 
 
-def download_video(url: str, workdir: str) -> DownloadResult:
-    """用 yt-dlp 下载视频与封面。失败抛异常，由调用方转 link_only。"""
-    import yt_dlp  # 懒加载：本机单测无需安装
-
+def _build_ytdlp_opts(workdir: str) -> dict:
+    """构建 yt-dlp 下载选项（独立函数便于单测，无需安装 yt_dlp）"""
     opts = {
         "outtmpl": os.path.join(workdir, "%(id)s.%(ext)s"),
         "format": "bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/bv*+ba/b",
@@ -99,7 +97,18 @@ def download_video(url: str, workdir: str) -> DownloadResult:
         # 与 contents.video_file 字段上限一致：防链接指向超大文件拖垮磁盘
         "max_filesize": 512 * 1024 * 1024,
     }
-    with yt_dlp.YoutubeDL(opts) as ydl:
+    # 抖音等平台反爬需要浏览器 cookies（Netscape 格式 cookies.txt）
+    cookies = os.environ.get("YTDLP_COOKIES", "")
+    if cookies and os.path.isfile(cookies):
+        opts["cookiefile"] = cookies
+    return opts
+
+
+def download_video(url: str, workdir: str) -> DownloadResult:
+    """用 yt-dlp 下载视频与封面。失败抛异常，由调用方分类处理。"""
+    import yt_dlp  # 懒加载：本机单测无需安装
+
+    with yt_dlp.YoutubeDL(_build_ytdlp_opts(workdir)) as ydl:
         info = ydl.extract_info(url, download=True)
         if not info:
             raise RuntimeError("yt-dlp 未返回解析结果")

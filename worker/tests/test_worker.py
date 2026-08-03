@@ -261,5 +261,30 @@ class PickFileTest(unittest.TestCase):
         self.assertTrue(worker._pick_file(d, "abc", worker.VIDEO_EXTS).endswith(".mp4"))
 
 
+class CookiesTest(unittest.TestCase):
+    def test_cookie_file_passed_to_ytdlp(self):
+        """YTDLP_COOKIES 指向存在的文件时，opts 含 cookiefile（抖音反爬需要）"""
+        d = tempfile.mkdtemp()
+        cookie_file = os.path.join(d, "cookies.txt")
+        with open(cookie_file, "w") as f:
+            f.write("# Netscape HTTP Cookie File\n")
+        with mock.patch.dict(os.environ, {"YTDLP_COOKIES": cookie_file}):
+            opts = worker._build_ytdlp_opts(os.path.join(d, "dl"))
+        self.assertEqual(opts.get("cookiefile"), cookie_file)
+
+    def test_no_cookie_env_omits_option(self):
+        d = tempfile.mkdtemp()
+        with mock.patch.dict(os.environ, {}, clear=True):
+            opts = worker._build_ytdlp_opts(os.path.join(d, "dl"))
+        self.assertNotIn("cookiefile", opts)
+
+    def test_missing_cookie_file_ignored(self):
+        """配置指向不存在的文件时静默忽略（不 crash）"""
+        d = tempfile.mkdtemp()
+        with mock.patch.dict(os.environ, {"YTDLP_COOKIES": os.path.join(d, "nope.txt")}):
+            opts = worker._build_ytdlp_opts(os.path.join(d, "dl"))
+        self.assertNotIn("cookiefile", opts)
+
+
 if __name__ == "__main__":
     unittest.main()

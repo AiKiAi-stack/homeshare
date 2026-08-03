@@ -23,6 +23,10 @@ services:
       PB_ADMIN_EMAIL: ${PB_ADMIN_EMAIL:?请在 .env 中设置 PB_ADMIN_EMAIL}
       PB_ADMIN_PASSWORD: ${PB_ADMIN_PASSWORD:?请在 .env 中设置 PB_ADMIN_PASSWORD}
       POLL_INTERVAL: ${POLL_INTERVAL:-5}
+      # 抖音等平台反爬需要浏览器 cookies；解除下行注释并放置 cookies.txt 后启用
+      # YTDLP_COOKIES: /app/cookies.txt
+    # volumes:
+    #   - ./cookies.txt:/app/cookies.txt:ro
 
 volumes:
   pb_data:

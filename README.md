@@ -77,6 +77,7 @@ curl http://192.168.1.10:8080/    # 应返回首页 HTML
 - 前端：`http://192.168.1.10:8080`（手机/平板/PC 浏览器直接打开）
 - 管理后台：`http://192.168.1.10:8080/_/`（用 `.env` 里的管理员账号登录）
 - **创建家人账号**：管理后台 → Users 集合 → 新建记录（邮箱 + 密码），把账号发给会「存内容」的家人；只看的人不需要账号。
+- **抖音解析（cookies）**：抖音反爬需要浏览器 cookies。用浏览器扩展（如 "Get cookies.txt LOCALLY"）从你的抖音会话导出 `cookies.txt` 放到仓库根目录，解除 `docker-compose.yml` 中 worker 的 cookies 挂载注释后 `docker compose up -d`。不配置时抖音链接自动降级为原始链接（仍可点开跳转）。
 - 升级：`git pull && docker compose up -d --build`
 - **数据备份**（建议 cron 每日）：`DATA_DIR=./pb_data BACKUP_DIR=./backups bash scripts/backup.sh`（保留最近 7 份；备份文件含数据库与全部视频）
 
