@@ -17,6 +17,9 @@ __pycache__/
 # pocketbase runtime data (migrations are source, keep committed)
 pb_data/
 
+# offline-built binaries (avoid re-download in container)
+backend/pocketbase_*.zip
+
 # secrets
 .env
 *.local

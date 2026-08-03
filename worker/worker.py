@@ -105,7 +105,15 @@ def _build_ytdlp_opts(workdir: str) -> dict:
 
 
 def download_video(url: str, workdir: str) -> DownloadResult:
-    """用 yt-dlp 下载视频与封面。失败抛异常，由调用方分类处理。"""
+    """按来源下载视频与封面。抖音走免 cookie 分享页路径，其余走 yt-dlp。
+
+    失败抛异常，由调用方分类处理。
+    """
+    if _is_douyin_url(url):
+        from douyin import download_douyin  # 惰性导入，避免循环依赖
+
+        return download_douyin(url, workdir)
+
     import yt_dlp  # 懒加载：本机单测无需安装
 
     with yt_dlp.YoutubeDL(_build_ytdlp_opts(workdir)) as ydl:
@@ -122,6 +130,11 @@ def download_video(url: str, workdir: str) -> DownloadResult:
         raise RuntimeError("下载未产生视频文件")
     title = info.get("title") or "未命名"
     return DownloadResult(title=str(title)[:500], video_path=video_path, thumb_path=thumb_path)
+
+
+def _is_douyin_url(url: str) -> bool:
+    host = (url or "").lower()
+    return "douyin.com" in host or "iesdouyin.com" in host
 
 
 def _pick_file(workdir: str, prefix: str, exts: tuple) -> Optional[str]:

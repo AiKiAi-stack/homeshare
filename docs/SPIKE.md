@@ -15,8 +15,9 @@
 - [ ] worker 自动接手：`pending → downloading → ready`，状态变化 realtime 可见
 - [ ] 另一台设备（手机浏览器，家庭 WiFi）打开 feed，点开视频**直接播放**（无需任何 app、无需登录）
 - [ ] 解析失败的链接自动降级为 `link_only`
-- [ ] 全程运行在家庭服务器 Docker Compose 上（`pocketbase` + `worker` 两容器）
-- [ ] **抖音真实链接解析**（yt-dlp 对抖音的支持随反爬变化，这是 spike 真正的风险点）
+- [x] 全程运行在家庭服务器 Docker Compose 上（`pocketbase` + `worker` 两容器）
+- [x] **抖音真实链接解析**（免 cookie 分享页 `_ROUTER_DATA` 路径，2026-08-03 实测
+  `v.douyin.com` 短链 → 无水印视频全链路 ✅；详见 [ril/2026-08-03-round9.md](ril/2026-08-03-round9.md)）
 
 ## 实施步骤草案
 
@@ -31,7 +32,7 @@
 
 | 风险 | 缓解 |
 |---|---|
-| 抖音解析不稳定（反爬变化） | 降级 `link_only` 兜底 + 瞬时错误自动重试；解析层独立可替换 |
+| 抖音解析不稳定（反爬变化） | 免 cookie 分享页路径（见 round 9）+ 降级 `link_only` 兜底 + 瞬时错误自动重试；解析层独立可替换（douyin.py） |
 | ~~PocketBase 文件接口不支持视频 range 流式播放~~ | **已解除（2026-08-03 实测 206 + Content-Range）**，v1 无需 Caddy/nginx |
 | 视频体积（短视频 ~10-50MB，上限 512MB） | worker `max_filesize` 与 schema 一致；后续可加自动清理策略 |
 | 局域网 IP 漂移 | 路由器 DHCP 保留（部署步骤的一部分） |

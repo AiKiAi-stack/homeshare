@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased — 真实部署 + 抖音免 cookie
+
+### 部署
+- 国内网络适配：后端 PocketBase 改为本地 COPY（离线构建，避免容器内下载 GitHub）；worker apt/pip 换清华源
+- `docker compose up -d --build` 一键起两容器（backend/worker），局域网前端 `:8080` 直接访问
+
+### 抖音
+- 新增免 cookie 抖音下载器（`worker/douyin.py`）：分享页 `_ROUTER_DATA` 解析标题 + 无水印视频 + 封面，无需导出 cookies
+- 短链 `v.douyin.com` 自动解析；`playwm`→`play` 无水印，失败回退带水印
+- worker 按来源 dispatch（抖音走新路径，其余 yt-dlp）；测试 29/29（含 douyin 10 个）
+
 ## 0.1.0 — v1 MVP（代码完成，待服务器验收与发布）
 
 数据驱动的家庭共享空间「底座 + 视频分享 app」首个版本。
