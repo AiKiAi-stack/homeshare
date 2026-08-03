@@ -96,6 +96,8 @@ def download_video(url: str, workdir: str) -> DownloadResult:
         "quiet": True,
         "no_warnings": True,
         "socket_timeout": 30,
+        # 与 contents.video_file 字段上限一致：防链接指向超大文件拖垮磁盘
+        "max_filesize": 512 * 1024 * 1024,
     }
     with yt_dlp.YoutubeDL(opts) as ydl:
         info = ydl.extract_info(url, download=True)
