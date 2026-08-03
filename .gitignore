@@ -1,0 +1,26 @@
+# editor / OS
+.DS_Store
+.vscode/
+.idea/
+
+# session artifacts
+.qwen/
+
+# node / frontend
+node_modules/
+dist/
+
+# python worker
+__pycache__/
+.venv/
+
+# pocketbase runtime data
+pb_data/
+pb_migrations/
+
+# secrets
+.env
+*.local
+
+# logs
+*.log
