@@ -14,9 +14,8 @@ dist/
 __pycache__/
 .venv/
 
-# pocketbase runtime data
+# pocketbase runtime data (migrations are source, keep committed)
 pb_data/
-pb_migrations/
 
 # secrets
 .env
