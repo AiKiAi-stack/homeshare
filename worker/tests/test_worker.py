@@ -90,6 +90,54 @@ class ProcessRecordTest(unittest.TestCase):
         self.assertIn("上传失败", calls[2][1]["error"])
 
 
+class RetryTest(unittest.TestCase):
+    def test_succeeds_after_transient_failures(self):
+        """瞬时错误重试后成功"""
+        calls = []
+
+        def flaky(url, workdir):
+            calls.append(1)
+            if len(calls) < 3:
+                raise RuntimeError("connection reset by peer")
+            return worker.DownloadResult(title="ok", video_path="/tmp/v.mp4")
+
+        result = worker.download_with_retry("https://x", "/tmp",
+                                            max_retries=3, delay=0.1,
+                                            downloader=flaky, sleep=lambda _: None)
+        self.assertEqual(result.title, "ok")
+        self.assertEqual(len(calls), 3)
+
+    def test_definitive_parse_failure_no_retry(self):
+        """确定解析失败（Unsupported URL）不重试，直接抛"""
+        calls = []
+
+        def fail(url, workdir):
+            calls.append(1)
+            raise RuntimeError("Unsupported URL: https://x")
+
+        with self.assertRaises(RuntimeError):
+            worker.download_with_retry("https://x", "/tmp", max_retries=3,
+                                       downloader=fail, sleep=lambda _: None)
+        self.assertEqual(len(calls), 1)
+
+    def test_transient_failure_exhausted_raises(self):
+        """瞬时错误重试耗尽后抛出"""
+        def fail(url, workdir):
+            raise RuntimeError("timeout")
+
+        with self.assertRaises(RuntimeError):
+            worker.download_with_retry("https://x", "/tmp", max_retries=2,
+                                       downloader=fail, sleep=lambda _: None)
+
+    def test_classification(self):
+        self.assertTrue(worker.is_definitive_parse_failure(
+            RuntimeError("Unsupported URL: https://v.douyin.com/x")))
+        self.assertTrue(worker.is_definitive_parse_failure(
+            RuntimeError("no video formats found")))
+        self.assertFalse(worker.is_definitive_parse_failure(
+            RuntimeError("connection reset")))
+
+
 class ResetStaleTest(unittest.TestCase):
     def test_resets_stale_downloading(self):
         pb = FakePb()

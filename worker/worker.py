@@ -124,8 +124,33 @@ def _pick_file(workdir: str, prefix: str, exts: tuple) -> Optional[str]:
     return None
 
 
+def is_definitive_parse_failure(e: Exception) -> bool:
+    """判定为「确定解析不了」的错误（无需重试），其余视为瞬时错误"""
+    msg = str(e).lower()
+    return ("unsupported url" in msg or "no video formats" in msg
+            or "no supported" in msg or "不支持播放列表" in msg)
+
+
+def download_with_retry(url: str, workdir: str, max_retries: int = 2,
+                        delay: float = 5.0,
+                        downloader: Callable[[str, str], DownloadResult] = download_video,
+                        sleep: Callable[[float], None] = time.sleep) -> DownloadResult:
+    """下载并重试瞬时错误；确定解析失败立即放弃（避免把可恢复错误写死为 link_only）"""
+    last_error: Optional[Exception] = None
+    for attempt in range(max_retries + 1):
+        try:
+            return downloader(url, workdir)
+        except Exception as e:  # noqa: BLE001 - 统一按失败处理
+            last_error = e
+            if is_definitive_parse_failure(e) or attempt >= max_retries:
+                raise
+            LOG.warning("下载失败（第 %d 次，%ss 后重试）: %s", attempt + 1, delay, e)
+            sleep(delay)
+    raise last_error  # pragma: no cover - 循环必然 return 或 raise
+
+
 def process_record(pb: PbClient, record: dict, workdir: str,
-                   downloader: Callable[[str, str], DownloadResult] = download_video) -> None:
+                   downloader: Callable[[str, str], DownloadResult] = download_with_retry) -> None:
     """处理单条记录：pending -> downloading -> ready | link_only | failed"""
     rid = record["id"]
     url = record.get("original_url", "")
