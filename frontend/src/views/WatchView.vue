@@ -125,24 +125,40 @@ async function onRetry() {
 .watch {
   display: flex;
   flex-direction: column;
-  gap: 0.7rem;
+  gap: 0.8rem;
 }
 .back {
   align-self: flex-start;
   background: none;
   padding: 0.3rem 0;
   color: var(--text-dim);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.back:hover {
+  color: var(--text);
 }
 .title {
   margin: 0;
-  font-size: 1.15rem;
-  line-height: 1.4;
+  font-size: 1.35rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+  color: var(--text);
 }
 .meta {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
   font-size: 0.8rem;
+}
+.player {
+  border-radius: 20px;
+  overflow: hidden;
+  background: #000;
+  border-color: var(--border-strong);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
 }
 .player video {
   width: 100%;
@@ -172,7 +188,7 @@ async function onRetry() {
 }
 .danger {
   align-self: flex-start;
-  background: rgba(255, 92, 92, 0.14);
+  background: rgba(255, 92, 122, 0.14);
   color: var(--danger);
 }
 </style>

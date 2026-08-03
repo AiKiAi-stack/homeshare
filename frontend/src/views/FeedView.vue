@@ -113,7 +113,7 @@ async function onRetry(rec: ContentRecord) {
 }
 .skeleton-thumb {
   aspect-ratio: 16 / 9;
-  background: linear-gradient(100deg, var(--panel-2) 40%, #262b36 50%, var(--panel-2) 60%);
+  background: linear-gradient(100deg, var(--panel-2) 40%, var(--panel-3) 50%, var(--panel-2) 60%);
   background-size: 200% 100%;
   animation: shimmer 1.4s infinite;
 }
@@ -126,7 +126,7 @@ async function onRetry(rec: ContentRecord) {
 .skeleton-line {
   height: 0.8rem;
   border-radius: 6px;
-  background: linear-gradient(100deg, var(--panel-2) 40%, #262b36 50%, var(--panel-2) 60%);
+  background: linear-gradient(100deg, var(--panel-2) 40%, var(--panel-3) 50%, var(--panel-2) 60%);
   background-size: 200% 100%;
   animation: shimmer 1.4s infinite;
 }

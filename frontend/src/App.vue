@@ -15,17 +15,23 @@ const { isLoggedIn, currentUser, logout } = useAuth()
       <svg
         class="logo-mark"
         viewBox="0 0 24 24"
-        width="22"
-        height="22"
+        width="24"
+        height="24"
         fill="none"
-        stroke="currentColor"
+        stroke="url(#hs-logo-grad)"
         stroke-width="2"
         stroke-linecap="round"
         stroke-linejoin="round"
         aria-hidden="true"
       >
-        <rect x="3" y="3" width="18" height="18" rx="5" />
-        <path d="M10 8.6 15 12l-5 3.4z" fill="currentColor" stroke="none" />
+        <defs>
+          <linearGradient id="hs-logo-grad" x1="4" y1="4" x2="20" y2="20" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#7c6cff" />
+            <stop offset="1" stop-color="#4f9dff" />
+          </linearGradient>
+        </defs>
+        <rect x="3" y="3" width="18" height="18" rx="5.5" />
+        <path d="M10 8.6 15 12l-5 3.4z" fill="url(#hs-logo-grad)" stroke="none" />
       </svg>
       <span>homeshare</span>
     </button>
@@ -70,27 +76,29 @@ const { isLoggedIn, currentUser, logout } = useAuth()
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 0.7rem 0.9rem;
-  background: rgba(15, 17, 21, 0.88);
-  backdrop-filter: blur(8px);
-  border-bottom: 1px solid #1d212a;
+  padding: 0.8rem 1rem;
+  background: var(--glass);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  border-bottom: 1px solid var(--border);
 }
 .logo {
   display: flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.5rem;
   background: none;
   padding: 0.2rem;
   font-weight: 700;
-  font-size: 1.02rem;
-  letter-spacing: -0.01em;
+  font-size: 1.1rem;
+  letter-spacing: -0.02em;
 }
 .logo-mark {
-  color: var(--accent-2);
   display: block;
+  filter: drop-shadow(0 2px 8px rgba(124, 108, 255, 0.45));
+  transition: filter 0.2s ease;
 }
 .logo:hover .logo-mark {
-  color: var(--accent);
+  filter: drop-shadow(0 2px 14px rgba(124, 108, 255, 0.7));
 }
 .right {
   display: flex;
