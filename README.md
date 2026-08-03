@@ -78,6 +78,7 @@ curl http://192.168.1.10:8080/    # 应返回首页 HTML
 - 管理后台：`http://192.168.1.10:8080/_/`（用 `.env` 里的管理员账号登录）
 - **创建家人账号**：管理后台 → Users 集合 → 新建记录（邮箱 + 密码），把账号发给会「存内容」的家人；只看的人不需要账号。
 - 升级：`git pull && docker compose up -d --build`
+- **数据备份**（建议 cron 每日）：`DATA_DIR=./pb_data BACKUP_DIR=./backups bash scripts/backup.sh`（保留最近 7 份；备份文件含数据库与全部视频）
 
 ## 本地开发
 

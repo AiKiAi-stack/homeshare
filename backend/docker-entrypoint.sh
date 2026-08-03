@@ -7,7 +7,7 @@ if [ -n "${PB_ADMIN_EMAIL}" ] && [ -n "${PB_ADMIN_PASSWORD}" ]; then
 fi
 
 exec /pb/pocketbase serve \
-  --http=0.0.0.0:${PB_PORT:-8080} \
+  --http=0.0.0.0:8080 \
   --dir=/pb/pb_data \
   --migrationsDir=/pb/pb_migrations \
   --publicDir=/pb/pb_public \
