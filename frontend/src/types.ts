@@ -34,13 +34,6 @@ export const STATUS_LABEL: Record<ContentStatus, string> = {
   link_only: '原始链接',
 }
 
-export const SOURCE_LABEL: Record<ContentSource, string> = {
-  douyin: '抖音',
-  xiaohongshu: '小红书',
-  bilibili: 'B 站',
-  other: '其他',
-}
-
 export function formatTime(iso: string): string {
   const d = new Date(iso)
   const diff = Date.now() - d.getTime()
@@ -60,16 +53,5 @@ export function extractUrl(text: string): string {
   return m ? m[0] : text.trim()
 }
 
-/** 从链接域名自动识别来源（与 worker probe.platform_from_url 同一套规则） */
-export function detectSource(url: string): ContentSource {
-  let host = ''
-  try {
-    host = new URL(url).hostname
-  } catch {
-    return 'other'
-  }
-  if (host.includes('douyin') || host.includes('iesdouyin')) return 'douyin'
-  if (host.includes('xiaohongshu') || host.includes('xhslink')) return 'xiaohongshu'
-  if (host.includes('bilibili') || host.includes('b23.tv')) return 'bilibili'
-  return 'other'
-}
+// detectSource / SOURCE_LABEL 已移至 platforms.ts（平台定义唯一来源），此处转发保持兼容
+export { detectSource, SOURCE_LABEL } from './platforms'

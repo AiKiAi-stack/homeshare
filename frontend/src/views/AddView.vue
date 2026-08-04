@@ -7,6 +7,7 @@ import { loginDialogOpen } from '../ui'
 import { toast } from '../toast'
 import { detectSource, extractUrl } from '../types'
 import type { ContentSource } from '../types'
+import { PLATFORMS } from '../platforms'
 
 const route = useRoute()
 const router = useRouter()
@@ -18,12 +19,9 @@ const source = ref<ContentSource>('douyin')
 const busy = ref(false)
 const err = ref('')
 
-// 粘贴链接后按域名自动识别来源（抖音/小红书），省去手选
+// 粘贴链接后按域名自动识别来源（抖音/小红书/B站），未识别统一归「其他」
 watch(url, (v) => {
-  const detected = detectSource(extractUrl(v))
-  if (detected !== 'other') {
-    source.value = detected
-  }
+  source.value = detectSource(extractUrl(v))
 })
 
 async function submit() {
@@ -68,9 +66,7 @@ async function submit() {
       <label class="field">
         <span>来源</span>
         <select v-model="source">
-          <option value="douyin">抖音</option>
-          <option value="xiaohongshu">小红书</option>
-          <option value="bilibili">B 站</option>
+          <option v-for="p in PLATFORMS" :key="p.id" :value="p.id">{{ p.label }}</option>
           <option value="other">其他</option>
         </select>
       </label>
