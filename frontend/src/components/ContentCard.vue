@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { ContentRecord } from '../types'
-import { formatTime } from '../types'
+import { formatTime, isNeedsCookieError } from '../types'
 import { platformById } from '../platforms'
 import type { PlatformDef } from '../platforms'
 import { fileUrl } from '../lib/pb'
@@ -17,11 +17,16 @@ const emit = defineEmits<{
   open: [record: ContentRecord]
   remove: [record: ContentRecord]
   retry: [record: ContentRecord]
+  configure: [record: ContentRecord]
 }>()
 
 const platform = computed<PlatformDef | undefined>(
   () => platformById(props.record.source),
 )
+
+function needsCookie(): boolean {
+  return isNeedsCookieError(props.record.error)
+}
 </script>
 
 <template>
@@ -55,7 +60,15 @@ const platform = computed<PlatformDef | undefined>(
       <div v-if="record.status === 'failed' && record.error" class="error">
         {{ record.error }}
       </div>
+      <div v-else-if="needsCookie() && record.error" class="error">
+        {{ record.error }}
+      </div>
       <div class="actions">
+        <button
+          v-if="needsCookie()"
+          class="cookie"
+          @click.stop="emit('configure', record)"
+        >配置平台 cookie</button>
         <button
           v-if="own && record.status === 'failed'"
           class="retry"
@@ -201,6 +214,13 @@ const platform = computed<PlatformDef | undefined>(
   border-radius: 8px;
   background: rgba(79, 157, 255, 0.14);
   color: var(--accent-2);
+}
+.cookie {
+  padding: 0.2rem 0.7rem;
+  font-size: 0.72rem;
+  border-radius: 8px;
+  background: rgba(251, 191, 36, 0.14);
+  color: var(--warn);
 }
 .remove {
   position: absolute;
