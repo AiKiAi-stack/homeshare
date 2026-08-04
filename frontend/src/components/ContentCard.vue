@@ -1,10 +1,14 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import type { ContentRecord } from '../types'
-import { SOURCE_LABEL, formatTime } from '../types'
+import { formatTime } from '../types'
+import { platformById } from '../platforms'
+import type { PlatformDef } from '../platforms'
 import { fileUrl } from '../lib/pb'
 import StatusBadge from './StatusBadge.vue'
+import PlatformIcon from './PlatformIcon.vue'
 
-defineProps<{
+const props = defineProps<{
   record: ContentRecord
   own: boolean
 }>()
@@ -14,14 +18,22 @@ const emit = defineEmits<{
   remove: [record: ContentRecord]
   retry: [record: ContentRecord]
 }>()
+
+const platform = computed<PlatformDef | undefined>(
+  () => platformById(props.record.source),
+)
 </script>
 
 <template>
   <article class="card content-card" @click="emit('open', record)">
     <div class="thumb">
+      <span v-if="platform" class="platform-badge">
+        <PlatformIcon :platform="platform" :size="18" />
+        <span>{{ platform.label }}</span>
+      </span>
       <img v-if="record.poster" :src="fileUrl(record, 'poster')" alt="" loading="lazy" />
       <div v-else class="thumb-fallback">
-        <span>{{ SOURCE_LABEL[record.source] ?? record.source }}</span>
+        <span>{{ platform?.label ?? '其他' }}</span>
       </div>
       <div class="thumb-veil" aria-hidden="true" />
       <div class="play-btn" aria-hidden="true">
@@ -80,6 +92,24 @@ const emit = defineEmits<{
   aspect-ratio: 16 / 9;
   background: linear-gradient(135deg, var(--gradient-soft), var(--panel-2));
   overflow: hidden;
+}
+.platform-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.55rem 0.2rem 0.25rem;
+  border-radius: 999px;
+  background: rgba(10, 12, 18, 0.62);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #fff;
 }
 .thumb img {
   width: 100%;
