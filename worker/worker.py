@@ -46,9 +46,10 @@ class PbClient:
     def _headers(self) -> dict:
         return {"Authorization": self.token} if self.token else {}
 
-    def list_records(self, filter_expr: str, limit: int = 50, sort: str = "created") -> list:
+    def list_records(self, filter_expr: str, limit: int = 50, collection: str = "contents",
+                     sort: str = "created") -> list:
         resp = self.session.get(
-            f"{self.base_url}/api/collections/contents/records",
+            f"{self.base_url}/api/collections/{collection}/records",
             params={"filter": filter_expr, "perPage": limit, "sort": sort},
             headers=self._headers(),
             timeout=30,

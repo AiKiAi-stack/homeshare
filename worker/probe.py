@@ -198,6 +198,18 @@ def write_result(pb: PbClient, result: dict) -> None:
     })
 
 
+def previous_status(pb: PbClient, platform: str) -> Optional[str]:
+    """该平台上一次探针状态（不含刚写入的最新一条）；无历史返回 None"""
+    try:
+        items = pb.list_records(f"platform = '{platform}'", limit=50, collection="probe_runs")
+    except Exception as e:
+        LOG.warning("查询上次探针结果失败: %s", e)
+        return None
+    if len(items) >= 2:
+        return items[-2].get("status")
+    return None
+
+
 def probe_platform(pb: PbClient, platform: str, base_dir: str,
                    session: Optional[requests.Session] = None) -> dict:
     if platform == "douyin":
@@ -207,6 +219,9 @@ def probe_platform(pb: PbClient, platform: str, base_dir: str,
     write_result(pb, result)
     LOG.info("%s 探针结果: %s%s", platform, result["status"],
              f" ({result['classification']})" if result["classification"] else "")
+    from alert import maybe_alert  # 延迟导入，避免循环
+
+    maybe_alert(pb, platform, result)
     return result
 
 
