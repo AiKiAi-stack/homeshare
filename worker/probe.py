@@ -230,12 +230,19 @@ def run(pb: PbClient, platforms, base_dir: str) -> list:
     for platform in platforms:
         try:
             results.append(probe_platform(pb, platform, base_dir))
-        except Exception as e:  # noqa: BLE001 - 单平台失败不影响其余
+        except Exception as e:  # noqa: BLE001 - 单平台失败不影响其余，且如实计入结果
             LOG.error("%s 探针执行出错: %s", platform, e)
+            results.append({"platform": platform, "status": "failed", "classification": "unknown",
+                            "error": f"探针执行异常: {e}"[:500], "golden_link": "", "evidence": ""})
     return results
 
 
-def main() -> None:
+def any_failed(results: list) -> bool:
+    """存在任一平台探针失败（供 cron/包装脚本取退出码）"""
+    return any(r.get("status") == "failed" for r in results)
+
+
+def main(argv: Optional[list] = None) -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     pb_url = os.environ.get("PB_URL", "http://localhost:8090")
     email = os.environ.get("PB_ADMIN_EMAIL", "")
@@ -243,14 +250,20 @@ def main() -> None:
     if not email or not password:
         LOG.error("缺少 PB_ADMIN_EMAIL / PB_ADMIN_PASSWORD 环境变量")
         raise SystemExit(1)
-    platforms = tuple(p.strip() for p in os.environ.get(
+    args = argv if argv is not None else sys.argv[1:]
+    cli_platforms = None
+    if len(args) >= 2 and args[0] == "--platform":
+        cli_platforms = tuple(p.strip() for p in args[1].split(",") if p.strip())
+    platforms = cli_platforms or tuple(p.strip() for p in os.environ.get(
         "PROBE_PLATFORMS", ",".join(DEFAULT_PLATFORMS)).split(",") if p.strip())
     base_dir = os.environ.get("DOWNLOAD_DIR", tempfile.mkdtemp(prefix="homeshare-probe-"))
     os.makedirs(base_dir, exist_ok=True)
 
     pb = PbClient(pb_url)
     pb.login(email, password)
-    run(pb, platforms, base_dir)
+    results = run(pb, platforms, base_dir)
+    if any_failed(results):
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

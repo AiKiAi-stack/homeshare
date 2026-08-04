@@ -14,6 +14,7 @@
 | 6 | 部署 = v1 局域网 HTTP + 固定 IP（DHCP 保留）；外网访问进 backlog（先测 80/443，被封则 DDNS + Caddy 8443） |
 | 7 | 信任边界 = 读匿名、写需账号（管理员发放）、删 = 仅提交者或 admin |
 | 8 | 数据模型 = 单表 `contents`；feed 按时间倒序；解析失败降级 `link_only` |
+| 9 | 可持续性 = 旁路探针（金链接按平台复用最近 `ready` 记录、全链路复验、`probe_runs` + 邮件翻转报警）+ 家人可见服务状态角标 + yt-dlp 锁精确版（见 [ADR-0001](adr/0001-probe-monitoring.md)） |
 
 完整决策背景见 [docs/DECISIONS.md](DECISIONS.md)。
 
@@ -25,6 +26,7 @@
 - [x] v1 代码：docker-compose 编排 + 部署文档 + 数据备份脚本 + CI（矩阵/realtime/SDK/前端）
 - [x] 本机部署验证：冒烟全过；B 站真实链接全链路（50.6MB 下载 + Range 206）
 - [x] 提取器摸底：yt-dlp 2026.07.04 内置 Douyin / XiaoHongShu 提取器
+- [x] 可持续性（ADR-0001）：探针（`probe.py` 全链路复验 + `probe_runs` 集合 + 邮件翻转报警 + `scripts/probe.sh` cron）+ 前端服务状态角标与 `/status` + yt-dlp 锁 2026.07.04（CI 从 requirements.txt 安装）
 - [ ] **抖音真实链接验收**：反爬需浏览器 cookies（`YTDLP_COOKIES` 已支持），待配置 cookies.txt 后验证完整下载（见 [SPIKE.md](SPIKE.md)）
 - [ ] **0.1.0 发布**：push / tag / GitHub Release（代码已就绪）
 
@@ -35,3 +37,4 @@
 - 更多内容类型（music/photo 等，`type` 字段已预留）与格子墙演化
 - 手动排序/置顶（`sort_order`）
 - 视频自动清理策略（worker `max_filesize=512MB` 已设上限）
+- 探针覆盖更多平台（`PROBE_PLATFORMS` 已支持；新增平台需验证其 yt-dlp 提取器稳定）
