@@ -25,6 +25,7 @@ PLATFORM_HOSTS = {
     "douyin": ("douyin.com", "iesdouyin.com"),
     "xiaohongshu": ("xiaohongshu.com", "xhslink.com"),
     "bilibili": ("bilibili.com", "b23.tv"),
+    "kuaishou": ("kuaishou.com", "v.kuaishou.com"),
 }
 DEFAULT_PLATFORMS = ("douyin",)
 GOLDEN_LIMIT = 3

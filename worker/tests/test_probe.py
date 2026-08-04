@@ -37,6 +37,7 @@ class PlatformFromUrlTest(unittest.TestCase):
         self.assertEqual(platform_from_url("https://xhslink.com/a/"), "xiaohongshu")
         self.assertEqual(platform_from_url("https://www.bilibili.com/video/BV1"), "bilibili")
         self.assertEqual(platform_from_url("https://b23.tv/x"), "bilibili")
+        self.assertEqual(platform_from_url("https://v.kuaishou.com/x"), "kuaishou")
         self.assertEqual(platform_from_url("https://weibo.com/x"), "other")
 
 
