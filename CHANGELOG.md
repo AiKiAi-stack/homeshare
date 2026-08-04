@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased — 平台扩展：三平台 + 自动探测 + 平台 cookie
+
+### 平台
+- 三平台定型（抖音自家免 cookie / 小红书 / B 站，通用引擎实测通过）；**快手移除**（yt-dlp 无提取器，见调研票 #30）
+- `contents.source` 扩枚举 + 存量回填；检测规则收敛到 `platforms.ts`（前端）与 `worker.py`（worker），含 `xhslink.cn`
+- 平台图标（Simple Icons CC0 内嵌）+ AddView 图标胶囊自动切换 + ContentCard 平台角标
+
+### 平台 cookie
+- `platform_cookies` 集合（每平台一条、全家共用，读/写需登录）；worker 注入 yt-dlp
+- 需-cookie 失败明确提示 + UI 引导配置弹窗（F12→Network→复制 Cookie）+ 配置后重试
+
+### 工程
+- worker 平台映射去重收敛；84/84 worker、17/17 前端单测
+
 ## Unreleased — 可持续性：探针监控 + 服务状态 + 版本锁定
 
 ### 探针
