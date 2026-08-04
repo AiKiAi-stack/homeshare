@@ -1,5 +1,5 @@
 export type ContentStatus = 'pending' | 'downloading' | 'ready' | 'failed' | 'link_only'
-export type ContentSource = 'douyin' | 'xiaohongshu' | 'other'
+export type ContentSource = 'douyin' | 'xiaohongshu' | 'bilibili' | 'kuaishou' | 'other'
 
 export interface UserRef {
   id: string
@@ -37,6 +37,8 @@ export const STATUS_LABEL: Record<ContentStatus, string> = {
 export const SOURCE_LABEL: Record<ContentSource, string> = {
   douyin: '抖音',
   xiaohongshu: '小红书',
+  bilibili: 'B 站',
+  kuaishou: '快手',
   other: '其他',
 }
 
@@ -59,7 +61,7 @@ export function extractUrl(text: string): string {
   return m ? m[0] : text.trim()
 }
 
-/** 从链接域名自动识别来源（减少添加时手选） */
+/** 从链接域名自动识别来源（与 worker probe.platform_from_url 同一套规则） */
 export function detectSource(url: string): ContentSource {
   let host = ''
   try {
@@ -67,7 +69,9 @@ export function detectSource(url: string): ContentSource {
   } catch {
     return 'other'
   }
-  if (host.includes('douyin')) return 'douyin'
+  if (host.includes('douyin') || host.includes('iesdouyin')) return 'douyin'
   if (host.includes('xiaohongshu') || host.includes('xhslink')) return 'xiaohongshu'
+  if (host.includes('bilibili') || host.includes('b23.tv')) return 'bilibili'
+  if (host.includes('kuaishou')) return 'kuaishou'
   return 'other'
 }
