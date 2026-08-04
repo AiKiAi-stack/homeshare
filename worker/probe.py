@@ -17,15 +17,10 @@ from typing import Callable, Optional
 import requests
 
 from worker import DownloadResult, PbClient, download_video, is_definitive_parse_failure, is_env_error
+from worker import PLATFORM_HOSTS, platform_from_url
 from douyin import DouyinEnvError, DouyinParseError, download_douyin, parse_share_page
 
 LOG = logging.getLogger("homeshare-worker")
-
-PLATFORM_HOSTS = {
-    "douyin": ("douyin.com", "iesdouyin.com"),
-    "xiaohongshu": ("xiaohongshu.com", "xhslink.com", "xhslink.cn"),
-    "bilibili": ("bilibili.com", "b23.tv"),
-}
 DEFAULT_PLATFORMS = ("douyin",)
 GOLDEN_LIMIT = 3
 EVIDENCE_MAX = 4000
@@ -34,15 +29,6 @@ _UA = ("Mozilla/5.0 (iPhone; CPU iPhone OS 16_6 like Mac OS X) "
 ANTI_CRAWL_MARKERS = ("验证码", "安全验证", "人机验证", "captcha", "滑动验证")
 LINK_DEAD_MARKERS = ("视频不存在", "作品不存在", "已删除", "not found", "video unavailable",
                      "this video has been removed")
-
-
-def platform_from_url(url: str) -> str:
-    """由 URL 主机推导平台；识别不了归 other"""
-    host = (url or "").lower()
-    for platform, suffixes in PLATFORM_HOSTS.items():
-        if any(s in host for s in suffixes):
-            return platform
-    return "other"
 
 
 def list_golden_links(pb: PbClient, platform: str, limit: int = GOLDEN_LIMIT) -> list:
