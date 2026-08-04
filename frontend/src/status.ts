@@ -14,55 +14,9 @@ export interface ProbeRun {
   created: string
 }
 
-export interface PlatformCapability {
-  id: string
-  name: string
-  eng: string
-  linkExample: string
-  brand: { bg: string; letter: string }
-  supported: string[]
-  unsupported: string[]
-}
-
-// 能力矩阵：来自代码事实（worker 路由 + 解析能力），不是愿望清单
-export const PLATFORM_CAPABILITIES: PlatformCapability[] = [
-  {
-    id: 'douyin',
-    name: '抖音',
-    eng: 'Douyin',
-    linkExample: 'v.douyin.com',
-    brand: { bg: '#0e1420', letter: '抖' },
-    supported: ['无水印视频', '标题提取', '封面图', '免 cookie 解析'],
-    unsupported: ['图集', '私密/付费内容'],
-  },
-  {
-    id: 'xiaohongshu',
-    name: '小红书',
-    eng: 'Xiaohongshu',
-    linkExample: 'xhslink.com',
-    brand: { bg: '#3a0d1a', letter: '红' },
-    supported: ['通用引擎解析（yt-dlp）'],
-    unsupported: ['部分内容受 cookie 限制'],
-  },
-  {
-    id: 'bilibili',
-    name: '哔哩哔哩',
-    eng: 'Bilibili',
-    linkExample: 'b23.tv',
-    brand: { bg: '#12344d', letter: '哔' },
-    supported: ['通用引擎解析（yt-dlp）'],
-    unsupported: ['部分内容受 cookie 限制'],
-  },
-  {
-    id: 'kuaishou',
-    name: '快手',
-    eng: 'Kuaishou',
-    linkExample: 'v.kuaishou.com',
-    brand: { bg: '#3a2a0d', letter: '快' },
-    supported: ['通用引擎解析（yt-dlp）'],
-    unsupported: ['部分内容受 cookie 限制'],
-  },
-]
+// 能力矩阵：来自 platforms.ts 平台定义（worker 路由 + 解析能力），不是愿望清单
+export { PLATFORMS as PLATFORM_CAPABILITIES } from './platforms'
+export type { PlatformDef as PlatformCapability } from './platforms'
 
 /** 每平台只保留最新一条探针结果（按 created 取最大者，与输入顺序无关） */
 export function latestPerPlatform(runs: ProbeRun[]): ProbeRun[] {

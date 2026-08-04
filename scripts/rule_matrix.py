@@ -138,6 +138,42 @@ def main():
     s, _ = req("DELETE", f"/api/collections/probe_runs/records/{pr_id}", token=ta)
     check("普通用户删探针结果拒绝", s, 404)
 
+    # 14 匿名读 platform_cookies：listRule 需登录 → 空列表（cookie 值不泄露）
+    s, b = req("GET", "/api/collections/platform_cookies/records")
+    check("匿名读平台 cookie 列表为空", s, 200)
+    if isinstance(b, dict):
+        check("匿名读平台 cookie 无记录", len(b.get("items", [])), 0)
+
+    # 15 匿名写 platform_cookies 拒绝
+    s, _ = req("POST", "/api/collections/platform_cookies/records",
+               {"platform": "bilibili", "cookie": "x=1"})
+    check("匿名写平台 cookie 拒绝", s, 400)
+
+    # 16 登录用户写 platform_cookies
+    s, _ = req("POST", "/api/collections/platform_cookies/records",
+               {"platform": "bilibili", "cookie": "SESS=abc"}, token=ta)
+    check("登录用户写平台 cookie", s, 200)
+
+    # 17 登录用户读 platform_cookies
+    s, b = req("GET", "/api/collections/platform_cookies/records", token=ta)
+    check("登录用户读平台 cookie", s, 200)
+    if isinstance(b, dict) and b.get("items"):
+        check("登录用户可见 cookie 记录", len(b["items"]), 1)
+
+    # 18 普通用户删 platform_cookies 拒绝（deleteRule=superuser）
+    s, b = req("GET", "/api/collections/platform_cookies/records?perPage=1", token=su)
+    pc = b.get("items", [{}])[0]
+    pc_id = pc.get("id")
+    s, _ = req("DELETE", f"/api/collections/platform_cookies/records/{pc_id}", token=ta)
+    check("普通用户删平台 cookie 拒绝", s, 404)
+
+    # 19 superuser（worker 路径）读写 platform_cookies
+    s, _ = req("GET", "/api/collections/platform_cookies/records?perPage=50", token=su)
+    check("superuser 读平台 cookie(worker 路径)", s, 200)
+    s, b = req("POST", "/api/collections/platform_cookies/records",
+               {"platform": "xiaohongshu", "cookie": "X=1"}, token=su)
+    check("superuser 写平台 cookie(worker 路径)", s, 200)
+
     print(f"\n{sum(PASS)}/{len(PASS)} passed")
     sys.exit(0 if all(PASS) else 1)
 

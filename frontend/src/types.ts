@@ -1,5 +1,5 @@
 export type ContentStatus = 'pending' | 'downloading' | 'ready' | 'failed' | 'link_only'
-export type ContentSource = 'douyin' | 'xiaohongshu' | 'other'
+export type ContentSource = 'douyin' | 'xiaohongshu' | 'bilibili' | 'other'
 
 export interface UserRef {
   id: string
@@ -34,12 +34,6 @@ export const STATUS_LABEL: Record<ContentStatus, string> = {
   link_only: '原始链接',
 }
 
-export const SOURCE_LABEL: Record<ContentSource, string> = {
-  douyin: '抖音',
-  xiaohongshu: '小红书',
-  other: '其他',
-}
-
 export function formatTime(iso: string): string {
   const d = new Date(iso)
   const diff = Date.now() - d.getTime()
@@ -59,15 +53,5 @@ export function extractUrl(text: string): string {
   return m ? m[0] : text.trim()
 }
 
-/** 从链接域名自动识别来源（减少添加时手选） */
-export function detectSource(url: string): ContentSource {
-  let host = ''
-  try {
-    host = new URL(url).hostname
-  } catch {
-    return 'other'
-  }
-  if (host.includes('douyin')) return 'douyin'
-  if (host.includes('xiaohongshu') || host.includes('xhslink')) return 'xiaohongshu'
-  return 'other'
-}
+// detectSource / SOURCE_LABEL 已移至 platforms.ts（平台定义唯一来源），此处转发保持兼容
+export { detectSource, SOURCE_LABEL } from './platforms'

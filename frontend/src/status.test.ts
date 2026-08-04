@@ -41,7 +41,7 @@ describe('aggregateStatus', () => {
     const runs = [
       run('douyin', 'ok', '2026-08-01T00:00:00Z'),
       run('bilibili', 'ok', '2026-08-01T00:00:00Z'),
-      run('kuaishou', 'untested', '2026-08-01T00:00:00Z'),
+      run('bilibili', 'untested', '2026-08-01T00:00:00Z'),
     ]
     expect(aggregateStatus(runs)).toBe('ok')
   })
