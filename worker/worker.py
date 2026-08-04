@@ -56,6 +56,15 @@ class PbClient:
         resp.raise_for_status()
         return resp.json()["items"]
 
+    def create(self, collection: str, fields: dict) -> None:
+        resp = self.session.post(
+            f"{self.base_url}/api/collections/{collection}/records",
+            json=fields,
+            headers=self._headers(),
+            timeout=30,
+        )
+        resp.raise_for_status()
+
     def update(self, record_id: str, fields: dict, files: Optional[dict] = None) -> None:
         if files:
             resp = self.session.patch(

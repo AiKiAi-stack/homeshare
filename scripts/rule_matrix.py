@@ -108,6 +108,36 @@ def main():
                {"status": "ready"}, token=su)
     check("superuser 更新状态(worker 路径)", s, 200)
 
+    # 9 匿名读 probe_runs（家人看服务状态）
+    s, _ = req("GET", "/api/collections/probe_runs/records")
+    check("匿名读探针结果", s, 200)
+
+    # 10 匿名写 probe_runs 拒绝（createRule=false）
+    s, _ = req("POST", "/api/collections/probe_runs/records",
+               {"platform": "douyin", "status": "ok"})
+    check("匿名写探针结果拒绝", s, 400)
+
+    # 11 登录用户（非 superuser）写 probe_runs 拒绝
+    s, _ = req("POST", "/api/collections/probe_runs/records",
+               {"platform": "douyin", "status": "ok"}, token=ta)
+    check("普通用户写探针结果拒绝", s, 400)
+
+    # 12 superuser（worker 探针路径）写 probe_runs
+    s, _ = req("POST", "/api/collections/probe_runs/records",
+               {"platform": "douyin", "status": "ok", "classification": "",
+                "error": "", "golden_link": "", "evidence": ""}, token=su)
+    check("superuser 写探针结果(探针路径)", s, 200)
+
+    # 13 普通用户删/改探针结果拒绝
+    s, b = req("GET", "/api/collections/probe_runs/records?perPage=1", token=su)
+    pr = b.get("items", [{}])[0]
+    pr_id = pr.get("id")
+    s, _ = req("PATCH", f"/api/collections/probe_runs/records/{pr_id}",
+               {"status": "failed"}, token=ta)
+    check("普通用户改探针结果拒绝", s, 404)
+    s, _ = req("DELETE", f"/api/collections/probe_runs/records/{pr_id}", token=ta)
+    check("普通用户删探针结果拒绝", s, 404)
+
     print(f"\n{sum(PASS)}/{len(PASS)} passed")
     sys.exit(0 if all(PASS) else 1)
 
