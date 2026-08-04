@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { detectSource, extractUrl, formatTime, SOURCE_LABEL, STATUS_LABEL } from './types'
+import { detectSource, extractUrl, formatTime, isNeedsCookieError, SOURCE_LABEL, STATUS_LABEL } from './types'
 
 describe('extractUrl', () => {
   it('从分享文案中提取 URL', () => {
@@ -45,6 +45,14 @@ describe('detectSource', () => {
     expect(detectSource('https://weibo.com/x')).toBe('other')
     expect(detectSource('https://v.kuaishou.com/abc')).toBe('other')
     expect(detectSource('不是链接')).toBe('other')
+  })
+})
+
+describe('isNeedsCookieError', () => {
+  it('识别 worker 的需-cookie 提示', () => {
+    expect(isNeedsCookieError('需配置平台 cookie：请在内容处配置后重试')).toBe(true)
+    expect(isNeedsCookieError('Unsupported URL')).toBe(false)
+    expect(isNeedsCookieError(undefined)).toBe(false)
   })
 })
 

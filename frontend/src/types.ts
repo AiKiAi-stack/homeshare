@@ -53,5 +53,10 @@ export function extractUrl(text: string): string {
   return m ? m[0] : text.trim()
 }
 
+/** 记录是否需要配置平台 cookie（worker 写入的明确提示，见 worker.is_needs_cookie） */
+export function isNeedsCookieError(error?: string): boolean {
+  return !!error && error.includes('需配置平台 cookie')
+}
+
 // detectSource / SOURCE_LABEL 已移至 platforms.ts（平台定义唯一来源），此处转发保持兼容
 export { detectSource, SOURCE_LABEL } from './platforms'

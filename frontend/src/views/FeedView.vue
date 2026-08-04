@@ -1,15 +1,22 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import type { ContentRecord } from '../types'
 import { useContents } from '../composables/useContents'
 import { useAuth } from '../composables/useAuth'
+import { usePlatformCookies } from '../composables/usePlatformCookies'
 import { toast } from '../toast'
+import { platformById } from '../platforms'
+import type { PlatformDef } from '../platforms'
 import ContentCard from '../components/ContentCard.vue'
+import CookieDialog from '../components/CookieDialog.vue'
 
 const router = useRouter()
 const { items, loading, error, load, subscribe, remove, retry } = useContents()
 const { currentUser } = useAuth()
+const cookies = usePlatformCookies()
+const cookieTarget = ref<PlatformDef | null>(null)
+const cookieRecord = ref<ContentRecord | null>(null)
 
 onMounted(async () => {
   await load()
@@ -36,6 +43,31 @@ async function onRetry(rec: ContentRecord) {
     toast('已重新加入下载队列', 'success')
   } catch (e) {
     toast(`重试失败：${(e as Error).message}`, 'error')
+  }
+}
+
+function onConfigure(rec: ContentRecord) {
+  cookieTarget.value = platformById(rec.source) ?? null
+  cookieRecord.value = rec
+}
+
+async function onCookieSave(cookie: string) {
+  const platform = cookieTarget.value
+  const rec = cookieRecord.value
+  if (!platform) return
+  try {
+    await cookies.setCookie(platform.id, cookie)
+    cookieTarget.value = null
+    cookieRecord.value = null
+    // cookie 全家共用；本人记录配置后自动重试
+    if (rec && isOwn(rec)) {
+      toast(`已保存 ${platform.name} cookie，正在重试`, 'success')
+      await onRetry(rec)
+    } else {
+      toast(`已保存 ${platform.name} cookie`, 'success')
+    }
+  } catch {
+    // setCookie 内部已 toast
   }
 }
 </script>
@@ -72,9 +104,12 @@ async function onRetry(rec: ContentRecord) {
         @open="(r) => router.push(`/watch/${r.id}`)"
         @remove="onRemove"
         @retry="onRetry"
+        @configure="onConfigure"
       />
     </div>
   </section>
+
+  <CookieDialog :platform="cookieTarget" @close="cookieTarget = null" @save="onCookieSave" />
 </template>
 
 <style scoped>

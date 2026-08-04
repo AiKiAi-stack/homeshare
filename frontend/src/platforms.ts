@@ -1,7 +1,6 @@
 // 平台定义的唯一来源（CONTEXT.md「平台」）：id / 名称 / 域名映射 / 品牌色 / 能力
-// 前端 detectSource、SOURCE_LABEL、AddView 平台胶囊、/status 能力矩阵全部由此派生。
-// 与 worker worker.py 的 PLATFORM_HOSTS 保持同一域名映射（改这里必须同步改那边，两侧测试有交叉用例）。
-// B 站/小红书图标为 Simple Icons（CC0 公有领域）品牌 SVG 路径内嵌，离线可用。
+// 前端 detectSource、SOURCE_LABEL、AddView 下拉、/status 能力矩阵全部由此派生。
+// 与 worker probe.py 的 PLATFORM_HOSTS 保持同一域名映射（改这里必须同步改那边，两侧测试有交叉用例）。
 
 import type { ContentSource } from './types'
 
