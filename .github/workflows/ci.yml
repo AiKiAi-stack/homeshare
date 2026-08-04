@@ -14,7 +14,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install worker deps
-        run: pip install requests yt-dlp
+        run: pip install -r worker/requirements.txt
       - name: Worker unit tests
         run: python -m unittest discover -s tests
         working-directory: worker
