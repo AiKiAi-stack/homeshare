@@ -1,6 +1,6 @@
 # 探针监控架构（金链接 + 旁路全链路复验）
 
-抖音解析走自家 `parse_share_page` 手撕 `_ROUTER_DATA`，上游结构/反爬一改就静默降级 `link_only`，家人察觉前没人知道。我们决定建旁路探针：每日 host cron `docker exec` 进 worker 容器，取各平台最近 `ready` 记录当金链接，全链路复验（解析→下载→校验→删临时文件），结果写入 `probe_runs` 集合，**仅在状态翻转时**发邮件报警（附原始 HTML 证据），并由前端服务状态角标消费。yt-dlp 锁精确版，CI 从 `requirements.txt` 安装。
+抖音解析走自家 `parse_share_page` 手撕 `_ROUTER_DATA`，上游结构/反爬一改就静默降级 `link_only`，家人察觉前没人知道。我们决定建旁路探针：每日 host cron `docker exec` 进 worker 容器，取各平台最近 `ready` 记录当金链接，全链路复验（解析→下载→校验→删临时文件），失败分类（链接失效/结构漂移/反爬/无水印源失效/环境/未知），结果写入 `probe_runs` 集合，**仅在状态翻转时**发邮件报警（附原始 HTML 证据），并由前端服务状态角标消费。yt-dlp 锁精确版，CI 从 `requirements.txt` 安装。
 
 ## Considered Options
 
