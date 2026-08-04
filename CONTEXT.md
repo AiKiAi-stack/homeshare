@@ -19,3 +19,15 @@ _Avoid_: 链接失效、平台变更
 **服务状态 (service status)**:
 家人界面上角标聚合展示的当前解析链路健康度：全绿→绿、至少一个红→黄、全红→红、未监测平台不计入聚合。点击展开为按平台的完整状态视图，数据来自 `probe_runs`。
 _Avoid_: 运维徽标、监控面板
+
+**平台 (platform)**:
+正式支持并统一检测的分享来源。四平台：抖音（自家免 cookie 解析器）、小红书 / B 站 / 快手（通用引擎 yt-dlp，部分内容需 cookie）；其余归 `other`。检测规则（域名映射）在前端与 worker 侧同源同频。
+_Avoid_: 来源、渠道
+
+**能力分级 (capability tier)**:
+平台的解析能力层级——「自家免 cookie 解析」或「通用引擎（yt-dlp，部分内容需 cookie）」。状态页能力矩阵据此诚实呈现，不夸大。
+_Avoid_: 支持度、兼容级别
+
+**平台 cookie (platform cookie)**:
+为某平台配置的一份浏览器 Cookie（存 `platform_cookies` 集合，每平台一条、全家共用），供该平台需要登录态的内容下载；worker 注入 yt-dlp。配置时 UI 给出引导文案。
+_Avoid_: 会话、凭据
