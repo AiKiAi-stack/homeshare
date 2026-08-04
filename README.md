@@ -87,6 +87,11 @@ curl http://192.168.1.10:8080/    # 应返回首页 HTML
 - **抖音解析**：worker 内置免 cookie 路径——解析分享页 `_ROUTER_DATA` 直接取无水印视频，无需任何配置。若分享页被反爬限流，可用浏览器扩展（如 "Get cookies.txt LOCALLY"）从抖音会话导出 `cookies.txt` 放到仓库根目录，解除 `docker-compose.yml` 中 worker 的 cookies 挂载注释并设置 `YTDLP_COOKIES` 环境变量后 `docker compose up -d`。仍失败时自动降级为原始链接（可点开跳转）。
 - 升级：`git pull && docker compose up -d --build`
 - **数据备份**（建议 cron 每日）：`DATA_DIR=./pb_data BACKUP_DIR=./backups bash scripts/backup.sh`（保留最近 7 份；备份文件含数据库与全部视频）
+- **解析链路探针**（建议 cron 每日，可选）：探针每天复验各平台「解析→下载」链路，结果进 `probe_runs`，家人界面顶栏角标可见；配置 SMTP 后状态翻转会邮件报警。开启：
+  1. `.env` 填 SMTP（见 `.env.example` 注释，QQ/163 邮箱需开 SMTP 拿授权码）；
+  2. crontab 加一行（每日 6 点）：
+     `0 6 * * * cd /path/to/homeshare && bash scripts/probe.sh >> /tmp/homeshare-probe.log 2>&1`
+  3. 自检：手动跑 `bash scripts/probe.sh`，然后打开前端顶栏角标或 `/status` 查看各平台状态。
 
 ## 本地开发
 

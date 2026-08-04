@@ -1,12 +1,25 @@
 # Changelog
 
-## Unreleased — 真实部署 + 抖音免 cookie
+## Unreleased — 可持续性：探针监控 + 服务状态 + 版本锁定
 
-### 部署
+### 探针
+- 新增探针（`worker/probe.py` + `probe_runs` 集合）：金链接复用全家最近成功记录，每日全链路复验各平台解析链路（解析→下载→校验→清理），失败分类（链接失效/结构漂移/反爬/无水印源失效/环境）
+- 报警邮件（`worker/alert.py`，smtplib 零依赖）：状态翻转才发（绿→红附证据、红→绿恢复），持续红不轰炸；SMTP_* 环境变量可配
+- `scripts/probe.sh` 宿主包装 + host cron 每日；退出码反映健康
+- 平台泛化：`PROBE_PLATFORMS` 可配（默认 douyin；其余走通用引擎）
+
+### 服务状态
+- 前端顶栏角落状态角标：全绿→绿 / 至少一红→黄 / 全红→红；未监测不计入；无监测结果前隐藏
+- `/status` 页面：各平台卡片（最近探针结果状态点 + 能力矩阵「支持/暂不支持」），`probe_runs` realtime 实时更新
+
+### 工程
+- yt-dlp 锁精确版 2026.07.04；CI 改从 `worker/requirements.txt` 安装依赖
+
+### 部署（沿用此前未发布）
 - 国内网络适配：后端 PocketBase 改为本地 COPY（离线构建，避免容器内下载 GitHub）；worker apt/pip 换清华源
 - `docker compose up -d --build` 一键起两容器（backend/worker），局域网前端 `:8080` 直接访问
 
-### 抖音
+### 抖音（沿用此前未发布）
 - 新增免 cookie 抖音下载器（`worker/douyin.py`）：分享页 `_ROUTER_DATA` 解析标题 + 无水印视频 + 封面，无需导出 cookies
 - 短链 `v.douyin.com` 自动解析；`playwm`→`play` 无水印，失败回退带水印
 - worker 按来源 dispatch（抖音走新路径，其余 yt-dlp）；测试 29/29（含 douyin 10 个）

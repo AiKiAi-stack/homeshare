@@ -23,6 +23,14 @@ services:
       PB_ADMIN_EMAIL: ${PB_ADMIN_EMAIL:?请在 .env 中设置 PB_ADMIN_EMAIL}
       PB_ADMIN_PASSWORD: ${PB_ADMIN_PASSWORD:?请在 .env 中设置 PB_ADMIN_PASSWORD}
       POLL_INTERVAL: ${POLL_INTERVAL:-5}
+      # 探针（scripts/probe.sh 经 docker exec 复用本容器环境）
+      PROBE_PLATFORMS: ${PROBE_PLATFORMS:-douyin}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      ALERT_TO: ${ALERT_TO:-}
       # 抖音等平台反爬需要浏览器 cookies；解除下行注释并放置 cookies.txt 后启用
       # YTDLP_COOKIES: /app/cookies.txt
     # volumes:
