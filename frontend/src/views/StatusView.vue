@@ -3,6 +3,7 @@ import { computed, onMounted } from 'vue'
 import { useProbeStatus } from '../composables/useProbeStatus'
 import { latestPerPlatform, PLATFORM_CAPABILITIES } from '../status'
 import type { PlatformCapability, ProbeRun } from '../status'
+import PlatformIcon from '../components/PlatformIcon.vue'
 
 const { probeRuns, load, subscribe } = useProbeStatus()
 
@@ -39,7 +40,7 @@ function stateOf(cap: PlatformCapability): DotState {
     <div class="grid">
       <div v-for="cap in PLATFORM_CAPABILITIES" :key="cap.id" class="pcard card">
         <div class="phead">
-          <div class="tile" :style="{ background: cap.brand.bg }">{{ cap.brand.letter }}</div>
+          <PlatformIcon :platform="cap" :size="40" />
           <div class="names">
             <span class="cn">{{ cap.name }}</span>
             <span class="eng muted">{{ cap.eng }}</span>
@@ -118,17 +119,6 @@ h1 {
   display: flex;
   align-items: center;
   gap: 0.6rem;
-}
-.tile {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  display: grid;
-  place-items: center;
-  font-weight: 700;
-  font-size: 1.05rem;
-  border: 1px solid var(--border-strong);
-  flex-shrink: 0;
 }
 .names {
   display: flex;

@@ -8,6 +8,7 @@ import { toast } from '../toast'
 import { detectSource, extractUrl } from '../types'
 import type { ContentSource } from '../types'
 import { PLATFORMS } from '../platforms'
+import PlatformIcon from '../components/PlatformIcon.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -63,13 +64,30 @@ async function submit() {
         ></textarea>
       </label>
 
-      <label class="field">
-        <span>来源</span>
-        <select v-model="source">
-          <option v-for="p in PLATFORMS" :key="p.id" :value="p.id">{{ p.label }}</option>
-          <option value="other">其他</option>
-        </select>
-      </label>
+      <div class="field">
+        <span>来源（粘贴链接自动识别）</span>
+        <div class="chips">
+          <button
+            v-for="p in PLATFORMS"
+            :key="p.id"
+            type="button"
+            class="chip"
+            :class="{ active: source === p.id }"
+            @click="source = p.id"
+          >
+            <PlatformIcon :platform="p" :size="22" />
+            {{ p.label }}
+          </button>
+          <button
+            type="button"
+            class="chip"
+            :class="{ active: source === 'other' }"
+            @click="source = 'other'"
+          >
+            <span class="chip-other">其他</span>
+          </button>
+        </div>
+      </div>
 
       <p v-if="err" class="err">{{ err }}</p>
 
@@ -112,6 +130,30 @@ h1 {
 .gate p {
   margin: 0;
   font-size: 0.9rem;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.75rem 0.35rem 0.4rem;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--panel-2);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.chip.active {
+  border-color: var(--accent-2);
+  box-shadow: 0 0 0 2px rgba(79, 157, 255, 0.2);
+  color: var(--text);
+}
+.chip-other {
+  padding: 0 0.3rem;
 }
 .err {
   color: var(--danger);
