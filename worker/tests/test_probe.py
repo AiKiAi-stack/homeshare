@@ -12,6 +12,7 @@ from probe import (
     evidence_from_html,
     list_golden_links,
     platform_from_url,
+    previous_status,
 )
 from douyin import DouyinParseError
 from worker import DownloadResult
@@ -243,3 +244,15 @@ class ProbeYtdlpTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PreviousStatusTest(unittest.TestCase):
+    def test_returns_latest_status(self):
+        pb = mock.Mock()
+        pb.list_records.return_value = [{"status": "failed", "platform": "douyin"}]
+        self.assertEqual(previous_status(pb, "douyin"), "failed")
+
+    def test_no_history_returns_none(self):
+        pb = mock.Mock()
+        pb.list_records.return_value = []
+        self.assertIsNone(previous_status(pb, "douyin"))

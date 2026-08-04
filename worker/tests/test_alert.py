@@ -27,21 +27,22 @@ class ShouldAlertTest(unittest.TestCase):
 
 
 class ComposeEmailTest(unittest.TestCase):
-    def test_alert_includes_evidence_truncated(self):
+    def test_alert_includes_evidence_as_attachment(self):
         result = {"status": "failed", "classification": "parser_drift",
                   "golden_link": "https://v.douyin.com/x/", "error": "解析失败",
                   "evidence": "E" * 5000}
         mail = compose_email("douyin", result, "alert", evidence_limit=100)
         self.assertIn("解析链路异常", mail["subject"])
         self.assertIn("parser_drift", mail["body"])
-        self.assertEqual(mail["body"].count("E"), 100)
+        self.assertEqual(mail["evidence"], "E" * 100)
+        self.assertIn("HTML 附件", mail["body"])
 
     def test_recover_subject(self):
         result = {"status": "ok", "classification": "", "golden_link": "", "error": "",
                   "evidence": ""}
         mail = compose_email("douyin", result, "recover")
         self.assertIn("已恢复", mail["subject"])
-        self.assertNotIn("证据", mail["body"])
+        self.assertEqual(mail["evidence"], "")
 
 
 class EmailConfigTest(unittest.TestCase):
@@ -96,23 +97,22 @@ class SendEmailTest(unittest.TestCase):
 class MaybeAlertTest(unittest.TestCase):
     def test_flip_sends_mail(self):
         pb = mock.Mock()
-        with mock.patch("probe.previous_status", return_value="ok"), \
-                mock.patch("alert.send_email", return_value=True) as send:
+        with mock.patch("alert.send_email", return_value=True) as send:
             transition = maybe_alert(pb, "douyin",
                                      {"status": "failed", "classification": "parser_drift",
                                       "golden_link": "https://v.douyin.com/x/", "error": "",
-                                      "evidence": ""})
+                                      "evidence": "html"}, "ok")
         self.assertEqual(transition, "alert")
         send.assert_called_once()
         self.assertIn("解析链路异常", send.call_args[0][0])
+        self.assertEqual(send.call_args[0][2], "html")
 
     def test_no_flip_no_mail(self):
         pb = mock.Mock()
-        with mock.patch("probe.previous_status", return_value="failed"), \
-                mock.patch("alert.send_email") as send:
+        with mock.patch("alert.send_email") as send:
             transition = maybe_alert(pb, "douyin", {"status": "failed", "classification": "",
                                                     "golden_link": "", "error": "",
-                                                    "evidence": ""})
+                                                    "evidence": ""}, "failed")
         self.assertIsNone(transition)
         send.assert_not_called()
 

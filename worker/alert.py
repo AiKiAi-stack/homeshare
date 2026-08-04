@@ -49,7 +49,7 @@ def email_config() -> Optional[dict]:
 
 def compose_email(platform: str, result: dict, transition: str,
                   evidence_limit: int = EVIDENCE_IN_MAIL) -> dict:
-    """组装 (subject, body)；evidence 截断防超长"""
+    """组装 {subject, body, evidence}；evidence 截断防超长，作为 HTML 附件附上"""
     state = f"{result['status']} ({result['classification']})" if result.get("classification") \
         else result.get("status", "")
     if transition == "alert":
@@ -64,11 +64,12 @@ def compose_email(platform: str, result: dict, transition: str,
     )
     evidence = result.get("evidence", "")
     if evidence:
-        body += f"\n证据(结构片段):\n{evidence[:evidence_limit]}\n"
-    return {"subject": subject, "body": body}
+        body += f"\n证据已作为 HTML 附件（evidence.html，前 {evidence_limit} 字符）。\n"
+        evidence = evidence[:evidence_limit]
+    return {"subject": subject, "body": body, "evidence": evidence}
 
 
-def send_email(subject: str, body: str) -> bool:
+def send_email(subject: str, body: str, evidence: str = "") -> bool:
     """发送邮件；返回是否成功。smtplib 类在调用时解析，便于 mock.patch"""
     cfg = email_config()
     if not cfg:
@@ -79,6 +80,8 @@ def send_email(subject: str, body: str) -> bool:
     msg["To"] = ", ".join(cfg["to"])
     msg["Subject"] = subject
     msg.set_content(body)
+    if evidence:
+        msg.add_attachment(evidence, maintype="text", subtype="html", filename="evidence.html")
     try:
         if cfg["port"] == 465:
             with smtplib.SMTP_SSL(cfg["host"], cfg["port"], timeout=20) as s:
@@ -97,15 +100,12 @@ def send_email(subject: str, body: str) -> bool:
         return False
 
 
-def maybe_alert(pb, platform: str, result: dict) -> Optional[str]:
+def maybe_alert(pb, platform: str, result: dict, prev_status: Optional[str]) -> Optional[str]:
     """写记录后调用：与上次状态比较，翻转则发邮件；返回触发类型或 None"""
-    from probe import previous_status  # 延迟导入，避免循环
-
-    prev = previous_status(pb, platform)
-    transition = should_alert(prev, result["status"])
+    transition = should_alert(prev_status, result["status"])
     if not transition:
         return None
     mail = compose_email(platform, result, transition)
-    send_email(mail["subject"], mail["body"])
+    send_email(mail["subject"], mail["body"], mail.get("evidence", ""))
     LOG.info("%s 翻转 %s → 邮件: %s", platform, transition, mail["subject"])
     return transition
