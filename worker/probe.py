@@ -198,15 +198,30 @@ def write_result(pb: PbClient, result: dict) -> None:
     })
 
 
+def previous_status(pb: PbClient, platform: str) -> Optional[str]:
+    """该平台最近一次探针状态；调用时机在写入本次结果之前，故即「上一次」"""
+    try:
+        items = pb.list_records(f"platform = '{platform}'", limit=1,
+                                collection="probe_runs", sort="-created")
+    except Exception as e:
+        LOG.warning("查询上次探针结果失败: %s", e)
+        return None
+    return items[0].get("status") if items else None
+
+
 def probe_platform(pb: PbClient, platform: str, base_dir: str,
                    session: Optional[requests.Session] = None) -> dict:
     if platform == "douyin":
         result = _probe_douyin(pb, platform, base_dir, session)
     else:
         result = _probe_ytdlp(pb, platform, base_dir)
+    prev = previous_status(pb, platform)
     write_result(pb, result)
     LOG.info("%s 探针结果: %s%s", platform, result["status"],
              f" ({result['classification']})" if result["classification"] else "")
+    from alert import maybe_alert  # 延迟导入，避免循环
+
+    maybe_alert(pb, platform, result, prev)
     return result
 
 
