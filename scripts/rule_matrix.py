@@ -171,7 +171,7 @@ def main():
     s, _ = req("GET", "/api/collections/platform_cookies/records?perPage=50", token=su)
     check("superuser 读平台 cookie(worker 路径)", s, 200)
     s, b = req("POST", "/api/collections/platform_cookies/records",
-               {"platform": "kuaishou", "cookie": "K=1"}, token=su)
+               {"platform": "xiaohongshu", "cookie": "X=1"}, token=su)
     check("superuser 写平台 cookie(worker 路径)", s, 200)
 
     print(f"\n{sum(PASS)}/{len(PASS)} passed")

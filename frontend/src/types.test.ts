@@ -36,13 +36,14 @@ describe('detectSource', () => {
     expect(detectSource('https://www.iesdouyin.com/share/video/1/')).toBe('douyin')
     expect(detectSource('https://www.xiaohongshu.com/explore/abc')).toBe('xiaohongshu')
     expect(detectSource('https://xhslink.com/a/b')).toBe('xiaohongshu')
+    expect(detectSource('https://xhslink.cn/o/abc')).toBe('xiaohongshu')
     expect(detectSource('https://www.bilibili.com/video/BV1xx')).toBe('bilibili')
     expect(detectSource('https://b23.tv/abc')).toBe('bilibili')
-    expect(detectSource('https://v.kuaishou.com/abc')).toBe('kuaishou')
   })
 
   it('未知/无效链接归为 other', () => {
     expect(detectSource('https://weibo.com/x')).toBe('other')
+    expect(detectSource('https://v.kuaishou.com/abc')).toBe('other')
     expect(detectSource('不是链接')).toBe('other')
   })
 })
@@ -55,7 +56,7 @@ describe('labels', () => {
   })
 
   it('来源标签覆盖全部来源', () => {
-    for (const s of ['douyin', 'xiaohongshu', 'bilibili', 'kuaishou', 'other']) {
+    for (const s of ['douyin', 'xiaohongshu', 'bilibili', 'other']) {
       expect(SOURCE_LABEL[s as keyof typeof SOURCE_LABEL]).toBeTruthy()
     }
   })

@@ -21,7 +21,7 @@ _Avoid_: 链接失效、平台变更
 _Avoid_: 运维徽标、监控面板
 
 **平台 (platform)**:
-正式支持并统一检测的分享来源。四平台：抖音（自家免 cookie 解析器）、小红书 / B 站 / 快手（通用引擎 yt-dlp，部分内容需 cookie）；其余归 `other`。检测规则（域名映射）在前端与 worker 侧同源同频。
+正式支持并统一检测的分享来源。三平台：抖音（自家免 cookie 解析器）、小红书 / B 站（通用引擎 yt-dlp，免 cookie 实测可用，部分内容需 cookie）；其余归 `other`。快手无 yt-dlp 提取器，实际不支持，不入枚举。检测规则（域名映射，含 `xhslink.cn`）在前端与 worker 侧同源同频。
 _Avoid_: 来源、渠道
 
 **能力分级 (capability tier)**:

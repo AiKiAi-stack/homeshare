@@ -53,15 +53,6 @@ export const PLATFORM_CAPABILITIES: PlatformCapability[] = [
     supported: ['通用引擎解析（yt-dlp）'],
     unsupported: ['部分内容受 cookie 限制'],
   },
-  {
-    id: 'kuaishou',
-    name: '快手',
-    eng: 'Kuaishou',
-    linkExample: 'v.kuaishou.com',
-    brand: { bg: '#3a2a0d', letter: '快' },
-    supported: ['通用引擎解析（yt-dlp）'],
-    unsupported: ['部分内容受 cookie 限制'],
-  },
 ]
 
 /** 每平台只保留最新一条探针结果（按 created 取最大者，与输入顺序无关） */

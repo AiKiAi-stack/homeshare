@@ -1,5 +1,5 @@
 export type ContentStatus = 'pending' | 'downloading' | 'ready' | 'failed' | 'link_only'
-export type ContentSource = 'douyin' | 'xiaohongshu' | 'bilibili' | 'kuaishou' | 'other'
+export type ContentSource = 'douyin' | 'xiaohongshu' | 'bilibili' | 'other'
 
 export interface UserRef {
   id: string
@@ -38,7 +38,6 @@ export const SOURCE_LABEL: Record<ContentSource, string> = {
   douyin: '抖音',
   xiaohongshu: '小红书',
   bilibili: 'B 站',
-  kuaishou: '快手',
   other: '其他',
 }
 
@@ -72,6 +71,5 @@ export function detectSource(url: string): ContentSource {
   if (host.includes('douyin') || host.includes('iesdouyin')) return 'douyin'
   if (host.includes('xiaohongshu') || host.includes('xhslink')) return 'xiaohongshu'
   if (host.includes('bilibili') || host.includes('b23.tv')) return 'bilibili'
-  if (host.includes('kuaishou')) return 'kuaishou'
   return 'other'
 }

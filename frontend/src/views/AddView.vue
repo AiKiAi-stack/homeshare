@@ -71,7 +71,6 @@ async function submit() {
           <option value="douyin">抖音</option>
           <option value="xiaohongshu">小红书</option>
           <option value="bilibili">B 站</option>
-          <option value="kuaishou">快手</option>
           <option value="other">其他</option>
         </select>
       </label>

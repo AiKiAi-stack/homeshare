@@ -1,25 +1,25 @@
 /// <reference path="../pb_data/types.d.ts" />
-// 平台扩展：contents.source 扩为四平台 + 存量回填 + platform_cookies 集合
+// 平台扩展：contents.source 扩为三平台 + 存量回填 + platform_cookies 集合
 // （CONTEXT.md「平台」「能力分级」「平台 cookie」）
-// 回填规则：source=other 且 URL 命中 bilibili/kuaishou 域名的记录纠正为正确平台
+// 回填规则：source=other 且 URL 命中 bilibili 域名的记录纠正为正确平台
+// 注意：快手无 yt-dlp 提取器，实际不支持，故不进入枚举（见 T3 实测）
 migrate((app) => {
   // 1. 扩 contents.source 枚举
   const contents = app.findCollectionByNameOrId("contents")
   for (const f of contents.fields) {
     if (f.name === "source" && !f.values.includes("bilibili")) {
-      f.values = [...f.values, "bilibili", "kuaishou"]
+      f.values = [...f.values, "bilibili"]
     }
   }
   app.save(contents)
 
-  // 2. 存量回填（一次性）：other -> bilibili / kuaishou
+  // 2. 存量回填（一次性）：other -> bilibili
   const toFix = []
-  for (const [needle, platform] of [["bilibili.com", "bilibili"], ["b23.tv", "bilibili"],
-                                     ["kuaishou.com", "kuaishou"]]) {
+  for (const needle of ["bilibili.com", "b23.tv"]) {
     const recs = app.findRecordsByFilter(
       "contents", `source = 'other' && original_url ~ '${needle}'`)
     for (const r of recs) {
-      r.set("source", platform)
+      r.set("source", "bilibili")
       toFix.push(r)
     }
   }
@@ -41,7 +41,7 @@ migrate((app) => {
         name: "platform",
         type: "select",
         required: true,
-        values: ["douyin", "xiaohongshu", "bilibili", "kuaishou"],
+        values: ["douyin", "xiaohongshu", "bilibili"],
         maxSelect: 1,
       },
       {
@@ -74,7 +74,7 @@ migrate((app) => {
   const contents = app.findCollectionByNameOrId("contents")
   for (const f of contents.fields) {
     if (f.name === "source") {
-      f.values = f.values.filter((v) => v !== "bilibili" && v !== "kuaishou")
+      f.values = f.values.filter((v) => v !== "bilibili")
     }
   }
   app.save(contents)
