@@ -4,6 +4,7 @@ import { useAuth } from './composables/useAuth'
 import { loginDialogOpen } from './ui'
 import LoginDialog from './components/LoginDialog.vue'
 import ToastHost from './components/ToastHost.vue'
+import ServiceDot from './components/ServiceDot.vue'
 
 const router = useRouter()
 const { isLoggedIn, currentUser, logout } = useAuth()
@@ -36,6 +37,7 @@ const { isLoggedIn, currentUser, logout } = useAuth()
       <span>homeshare</span>
     </button>
     <div class="right">
+      <ServiceDot />
       <button class="primary add-btn" @click="router.push('/add')">
         <svg
           viewBox="0 0 16 16"
