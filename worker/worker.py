@@ -25,6 +25,22 @@ STATUS_FAILED = "failed"
 VIDEO_EXTS = (".mp4", ".mkv", ".webm", ".mov")
 IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp")
 
+# 平台域名映射（CONTEXT.md「平台」；与前端 platforms.ts 同规则，改此处需同步）
+PLATFORM_HOSTS = {
+    "douyin": ("douyin.com", "iesdouyin.com"),
+    "xiaohongshu": ("xiaohongshu.com", "xhslink.com", "xhslink.cn"),
+    "bilibili": ("bilibili.com", "b23.tv"),
+}
+
+
+def platform_from_url(url: str) -> str:
+    """由 URL 主机推导平台；识别不了归 other"""
+    host = (url or "").lower()
+    for platform, suffixes in PLATFORM_HOSTS.items():
+        if any(s in host for s in suffixes):
+            return platform
+    return "other"
+
 
 class PbClient:
     """最小 PocketBase API 客户端（superuser 认证，worker 专用）"""
@@ -84,6 +100,16 @@ class PbClient:
             )
         resp.raise_for_status()
 
+    def get_platform_cookie(self, platform: str) -> Optional[str]:
+        """读取该平台配置的 cookie（platform_cookies，superuser 直通）"""
+        try:
+            items = self.list_records(f"platform = '{platform}'", limit=1,
+                                      collection="platform_cookies", sort="-updated")
+        except Exception as e:
+            LOG.warning("读取平台 cookie 失败: %s", e)
+            return None
+        return items[0].get("cookie") if items else None
+
 
 class DownloadResult:
     def __init__(self, title: str = "", video_path: Optional[str] = None,
@@ -93,7 +119,7 @@ class DownloadResult:
         self.thumb_path = thumb_path
 
 
-def _build_ytdlp_opts(workdir: str) -> dict:
+def _build_ytdlp_opts(workdir: str, cookie: Optional[str] = None) -> dict:
     """构建 yt-dlp 下载选项（独立函数便于单测，无需安装 yt_dlp）"""
     opts = {
         "outtmpl": os.path.join(workdir, "%(id)s.%(ext)s"),
@@ -107,15 +133,18 @@ def _build_ytdlp_opts(workdir: str) -> dict:
         # 与 contents.video_file 字段上限一致：防链接指向超大文件拖垮磁盘
         "max_filesize": 512 * 1024 * 1024,
     }
-    # 抖音等平台反爬需要浏览器 cookies（Netscape 格式 cookies.txt）
-    cookies = os.environ.get("YTDLP_COOKIES", "")
-    if cookies and os.path.isfile(cookies):
-        opts["cookiefile"] = cookies
+    # 平台 cookie（platform_cookies 集合，UI 配置）优先；文件兜底给高手
+    if cookie:
+        opts["http_headers"] = {"Cookie": cookie}
+    else:
+        cookies = os.environ.get("YTDLP_COOKIES", "")
+        if cookies and os.path.isfile(cookies):
+            opts["cookiefile"] = cookies
     return opts
 
 
-def download_video(url: str, workdir: str) -> DownloadResult:
-    """按来源下载视频与封面。抖音走免 cookie 分享页路径，其余走 yt-dlp。
+def download_video(url: str, workdir: str, cookie: Optional[str] = None) -> DownloadResult:
+    """按来源下载视频与封面。抖音走免 cookie 分享页路径，其余走 yt-dlp（可带平台 cookie）。
 
     失败抛异常，由调用方分类处理。
     """
@@ -126,7 +155,7 @@ def download_video(url: str, workdir: str) -> DownloadResult:
 
     import yt_dlp  # 懒加载：本机单测无需安装
 
-    with yt_dlp.YoutubeDL(_build_ytdlp_opts(workdir)) as ydl:
+    with yt_dlp.YoutubeDL(_build_ytdlp_opts(workdir, cookie)) as ydl:
         info = ydl.extract_info(url, download=True)
         if not info:
             raise RuntimeError("yt-dlp 未返回解析结果")
@@ -170,18 +199,29 @@ def is_env_error(e: Exception) -> bool:
             or "disk full" in msg)
 
 
+NEEDS_COOKIE_MARKERS = ("fresh cookies", "cookiefile", "cookie", "403",
+                        "请先登录", "请登录", "需要登录", "log in", "login")
+
+
+def is_needs_cookie(e: Exception) -> bool:
+    """上游要求浏览器 cookie 才能解析（配置平台 cookie 后可重试）"""
+    msg = str(e).lower()
+    return any(m in msg for m in NEEDS_COOKIE_MARKERS)
+
+
 def download_with_retry(url: str, workdir: str, max_retries: int = 2,
-                        delay: float = 5.0,
-                        downloader: Callable[[str, str], DownloadResult] = download_video,
+                        delay: float = 5.0, cookie: Optional[str] = None,
+                        downloader: Callable[[str, str, Optional[str]], DownloadResult] = download_video,
                         sleep: Callable[[float], None] = time.sleep) -> DownloadResult:
     """下载并重试瞬时错误；确定解析失败/环境错误立即放弃"""
     last_error: Optional[Exception] = None
     for attempt in range(max_retries + 1):
         try:
-            return downloader(url, workdir)
+            return downloader(url, workdir, cookie)
         except Exception as e:  # noqa: BLE001 - 统一按失败处理
             last_error = e
-            if is_definitive_parse_failure(e) or is_env_error(e) or attempt >= max_retries:
+            if (is_definitive_parse_failure(e) or is_env_error(e) or is_needs_cookie(e)
+                    or attempt >= max_retries):
                 raise
             LOG.warning("下载失败（第 %d 次，%ss 后重试）: %s", attempt + 1, delay, e)
             sleep(delay)
@@ -189,19 +229,25 @@ def download_with_retry(url: str, workdir: str, max_retries: int = 2,
 
 
 def process_record(pb: PbClient, record: dict, workdir: str,
-                   downloader: Callable[[str, str], DownloadResult] = download_with_retry) -> None:
+                   downloader: Callable[[str, str, Optional[str]], DownloadResult] = download_with_retry) -> None:
     """处理单条记录：pending -> downloading -> ready | link_only | failed"""
     rid = record["id"]
     url = record.get("original_url", "")
     LOG.info("开始处理 %s: %s", rid, url)
 
+    platform = platform_from_url(url)
+    cookie = pb.get_platform_cookie(platform) if platform != "other" else None
     pb.update(rid, {"status": STATUS_DOWNLOADING})
     try:
-        result = downloader(url, workdir)
+        result = downloader(url, workdir, cookie)
     except Exception as e:
         if is_env_error(e):
             LOG.error("%s 服务器环境错误（非链接问题），标记 failed: %s", rid, e)
             pb.update(rid, {"status": STATUS_FAILED, "error": f"服务器环境问题: {e}"[:500]})
+        elif is_needs_cookie(e):
+            LOG.warning("%s 需平台 cookie，降级 link_only: %s", rid, e)
+            pb.update(rid, {"status": STATUS_LINK_ONLY,
+                            "error": "需配置平台 cookie：请在内容处配置后重试"[:500]})
         else:
             LOG.warning("%s 解析/下载失败，降级 link_only: %s", rid, e)
             pb.update(rid, {"status": STATUS_LINK_ONLY, "error": str(e)[:500]})
