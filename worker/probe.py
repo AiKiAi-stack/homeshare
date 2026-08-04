@@ -48,12 +48,11 @@ def platform_from_url(url: str) -> str:
 def list_golden_links(pb: PbClient, platform: str, limit: int = GOLDEN_LIMIT) -> list:
     """该平台最近 ready 的金链接（按 URL 主机过滤，保证同源）"""
     try:
-        items = pb.list_records("status = 'ready'", limit=50)
+        items = pb.list_records("status = 'ready'", limit=50, sort="-created")
     except Exception as e:
         LOG.warning("查询金链接失败: %s", e)
         return []
     matched = [r for r in items if platform_from_url(r.get("original_url", "")) == platform]
-    matched.sort(key=lambda r: r.get("created", ""), reverse=True)
     return matched[:limit]
 
 
@@ -98,7 +97,7 @@ def classify_ytdlp_error(e: Exception) -> str:
         return "parser_drift"
     if is_env_error(e):
         return "env"
-    return "anti_crawl"
+    return "unknown"
 
 
 def fetch_share_page(url: str, session: requests.Session):
@@ -146,9 +145,8 @@ def _probe_douyin(pb: PbClient, platform: str, base_dir: str,
         finally:
             shutil.rmtree(workdir, ignore_errors=True)
 
-    return {"platform": platform, "status": "failed", "classification": "link_expired",
-            "error": "全部金链接已过期", "golden_link": golden[-1].get("original_url", ""),
-            "evidence": ""}
+    return {"platform": platform, "status": "untested", "classification": "",
+            "error": "金链接池为空：近期无该平台 ready 记录", "golden_link": "", "evidence": ""}
 
 
 def _probe_ytdlp(pb: PbClient, platform: str, base_dir: str,
@@ -177,9 +175,8 @@ def _probe_ytdlp(pb: PbClient, platform: str, base_dir: str,
         finally:
             shutil.rmtree(workdir, ignore_errors=True)
 
-    return {"platform": platform, "status": "failed", "classification": "link_expired",
-            "error": "全部金链接已过期", "golden_link": golden[-1].get("original_url", ""),
-            "evidence": ""}
+    return {"platform": platform, "status": "untested", "classification": "",
+            "error": "金链接池为空：近期无该平台 ready 记录", "golden_link": "", "evidence": ""}
 
 
 def _validate_result(result: DownloadResult) -> None:

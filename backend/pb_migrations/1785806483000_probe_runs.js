@@ -28,7 +28,7 @@ migrate((app) => {
         name: "classification",
         type: "select",
         required: false,
-        values: ["link_expired", "parser_drift", "anti_crawl", "watermark_source_down", "env"],
+        values: ["link_expired", "parser_drift", "anti_crawl", "watermark_source_down", "env", "unknown"],
         maxSelect: 1,
       },
       {

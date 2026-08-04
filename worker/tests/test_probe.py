@@ -83,8 +83,8 @@ class ClassifyYtdlpErrorTest(unittest.TestCase):
     def test_ffmpeg_is_env(self):
         self.assertEqual(classify_ytdlp_error(RuntimeError("ffmpeg is not installed")), "env")
 
-    def test_unknown_is_anti_crawl(self):
-        self.assertEqual(classify_ytdlp_error(RuntimeError("mysterious failure")), "anti_crawl")
+    def test_unknown_is_unknown(self):
+        self.assertEqual(classify_ytdlp_error(RuntimeError("mysterious failure")), "unknown")
 
 
 class EvidenceTest(unittest.TestCase):
@@ -108,10 +108,11 @@ class GoldenLinksTest(unittest.TestCase):
         return pb
 
     def test_filters_by_platform_sorted_desc(self):
+        # mock 模拟 PB 按 -created 返回（最新在前），探针过滤同平台并保序
         pb = self._pb([
-            {"original_url": "https://www.bilibili.com/video/BV1", "created": "2026-08-01T00:00:00Z"},
-            {"original_url": "https://v.douyin.com/old/", "created": "2026-08-01T00:00:00Z"},
             {"original_url": "https://v.douyin.com/new/", "created": "2026-08-02T00:00:00Z"},
+            {"original_url": "https://www.bilibili.com/video/BV1", "created": "2026-08-02T00:00:00Z"},
+            {"original_url": "https://v.douyin.com/old/", "created": "2026-08-01T00:00:00Z"},
         ])
         links = list_golden_links(pb, "douyin")
         self.assertEqual([r["original_url"] for r in links],
@@ -176,8 +177,7 @@ class ProbeDouyinTest(unittest.TestCase):
         pb.list_records.return_value = [
             {"original_url": "https://v.douyin.com/dead/", "created": "2026-08-01T00:00:00Z"}]
         result = _probe_douyin(pb, "douyin", self._tmp(), session=self._session(status=404))
-        self.assertEqual(result["status"], "failed")
-        self.assertEqual(result["classification"], "link_expired")
+        self.assertEqual(result["status"], "untested")
 
     def test_drift_with_evidence(self):
         pb = self._pb()
