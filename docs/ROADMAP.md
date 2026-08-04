@@ -26,6 +26,7 @@
 - [x] v1 代码：docker-compose 编排 + 部署文档 + 数据备份脚本 + CI（矩阵/realtime/SDK/前端）
 - [x] 本机部署验证：冒烟全过；B 站真实链接全链路（50.6MB 下载 + Range 206）
 - [x] 提取器摸底：yt-dlp 2026.07.04 内置 Douyin / XiaoHongShu 提取器
+- [x] 可持续性（ADR-0001）：探针（`probe.py` 全链路复验 + `probe_runs` 集合 + 邮件翻转报警 + `scripts/probe.sh` cron）+ 前端服务状态角标与 `/status` + yt-dlp 锁 2026.07.04（CI 从 requirements.txt 安装）
 - [ ] **抖音真实链接验收**：反爬需浏览器 cookies（`YTDLP_COOKIES` 已支持），待配置 cookies.txt 后验证完整下载（见 [SPIKE.md](SPIKE.md)）
 - [ ] **0.1.0 发布**：push / tag / GitHub Release（代码已就绪）
 
@@ -36,6 +37,4 @@
 - 更多内容类型（music/photo 等，`type` 字段已预留）与格子墙演化
 - 手动排序/置顶（`sort_order`）
 - 视频自动清理策略（worker `max_filesize=512MB` 已设上限）
-- 探针落地：`worker/probe.py` + host cron + `probe_runs` 集合迁移 + 邮件翻转报警（smtplib + SMTP_* 环境变量）
-- 前端服务状态角标：顶栏聚合点（全绿→绿/至少一红→黄/全红→红）+ `/status` 展开卡片网格（`probe_runs` realtime）
-- yt-dlp 锁精确版 + CI 改从 `requirements.txt` 安装
+- 探针覆盖更多平台（`PROBE_PLATFORMS` 已支持；新增平台需验证其 yt-dlp 提取器稳定）

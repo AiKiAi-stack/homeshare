@@ -7,11 +7,15 @@ from unittest import mock
 from probe import (
     _probe_douyin,
     _probe_ytdlp,
+    any_failed,
     classify_douyin,
     classify_ytdlp_error,
     evidence_from_html,
     list_golden_links,
+    main,
     platform_from_url,
+    previous_status,
+    run,
 )
 from douyin import DouyinParseError
 from worker import DownloadResult
@@ -239,6 +243,53 @@ class ProbeYtdlpTest(unittest.TestCase):
         pb.list_records.return_value = []
         result = _probe_ytdlp(pb, "bilibili", tempfile.mkdtemp())
         self.assertEqual(result["status"], "untested")
+
+
+class PreviousStatusTest(unittest.TestCase):
+    def test_returns_latest_status(self):
+        pb = mock.Mock()
+        pb.list_records.return_value = [{"status": "failed", "platform": "douyin"}]
+        self.assertEqual(previous_status(pb, "douyin"), "failed")
+
+    def test_no_history_returns_none(self):
+        pb = mock.Mock()
+        pb.list_records.return_value = []
+        self.assertIsNone(previous_status(pb, "douyin"))
+
+
+class AnyFailedTest(unittest.TestCase):
+    def test_any_failed(self):
+        self.assertTrue(any_failed([{"status": "ok"}, {"status": "failed"}]))
+        self.assertFalse(any_failed([{"status": "ok"}, {"status": "untested"}]))
+        self.assertFalse(any_failed([]))
+
+
+class RunCrashTest(unittest.TestCase):
+    def test_crash_recorded_as_failed(self):
+        pb = mock.Mock()
+        with mock.patch("probe.probe_platform", side_effect=RuntimeError("boom")):
+            results = run(pb, ("douyin",), "/tmp")
+        self.assertEqual(results[0]["status"], "failed")
+        self.assertEqual(results[0]["classification"], "unknown")
+
+
+class MainArgvTest(unittest.TestCase):
+    def test_cli_platform_override(self):
+        with mock.patch.dict(os.environ, {"PB_ADMIN_EMAIL": "a", "PB_ADMIN_PASSWORD": "p",
+                                          "PROBE_PLATFORMS": "douyin"}, clear=False), \
+                mock.patch("probe.PbClient"), mock.patch("probe.run") as run_mock, \
+                mock.patch("probe.tempfile.mkdtemp", return_value="/tmp/x"):
+            run_mock.return_value = [{"status": "ok"}]
+            main(["--platform", "bilibili"])
+        self.assertEqual(run_mock.call_args[0][1], ("bilibili",))
+
+    def test_env_platform_default(self):
+        with mock.patch.dict(os.environ, {"PB_ADMIN_EMAIL": "a", "PB_ADMIN_PASSWORD": "p",
+                                          "PROBE_PLATFORMS": "douyin,bilibili"}, clear=False), \
+                mock.patch("probe.PbClient"), mock.patch("probe.run") as run_mock:
+            run_mock.return_value = [{"status": "ok"}]
+            main([])
+        self.assertEqual(run_mock.call_args[0][1], ("douyin", "bilibili"))
 
 
 if __name__ == "__main__":
